@@ -2,10 +2,15 @@ import type {
   CurveResponse,
   HealthResponse,
   InsightsData,
+  MarketId,
   MetricsData,
   OptionsData,
   PredictRequest,
   PredictResponse,
+  RuCurveResponse,
+  RuOptionsData,
+  RuPredictRequest,
+  RuPredictResponse,
 } from "./types";
 
 function resolveApiBaseUrl(): string {
@@ -59,7 +64,6 @@ async function fetchWithColdStart<T>(
     );
   }
 
-  // Trigger friendly "waking up the model" state if a request takes longer than 3.2s
   const coldTimer =
     typeof window !== "undefined"
       ? window.setTimeout(() => notifyColdStart(true), 3200)
@@ -134,16 +138,19 @@ export function fetchHealth(): Promise<HealthResponse> {
   return fetchWithColdStart<HealthResponse>("/health", { cache: "no-store" }, 2);
 }
 
+// USA Market Endpoints
 export function fetchOptions(): Promise<OptionsData> {
-  return fetchWithColdStart<OptionsData>("/options", { cache: "force-cache" }, 2);
+  return fetchWithColdStart<OptionsData>("/api/us/options", { cache: "force-cache" }, 2);
 }
 
-export function fetchInsights(): Promise<InsightsData> {
-  return fetchWithColdStart<InsightsData>("/insights", { cache: "force-cache" }, 2);
+export function fetchInsights(market: MarketId = "us"): Promise<InsightsData> {
+  const path = market === "ru" ? "/api/ru/insights" : "/api/us/insights";
+  return fetchWithColdStart<InsightsData>(path, { cache: "force-cache" }, 2);
 }
 
-export function fetchMetrics(): Promise<MetricsData> {
-  return fetchWithColdStart<MetricsData>("/metrics", { cache: "force-cache" }, 2);
+export function fetchMetrics(market: MarketId = "us"): Promise<MetricsData> {
+  const path = market === "ru" ? "/api/ru/metrics" : "/api/us/metrics";
+  return fetchWithColdStart<MetricsData>(path, { cache: "force-cache" }, 2);
 }
 
 export function postPredict(payload: PredictRequest): Promise<PredictResponse> {
@@ -151,7 +158,7 @@ export function postPredict(payload: PredictRequest): Promise<PredictResponse> {
     Object.entries(payload).filter(([, v]) => v !== undefined && v !== "")
   );
   return fetchWithColdStart<PredictResponse>(
-    "/predict",
+    "/api/us/predict",
     {
       method: "POST",
       body: JSON.stringify(body),
@@ -167,7 +174,42 @@ export function postCurve(
     Object.entries(payload).filter(([, v]) => v !== undefined && v !== "")
   );
   return fetchWithColdStart<CurveResponse>(
-    "/curve",
+    "/api/us/curve",
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    },
+    2
+  );
+}
+
+// Russia Market Endpoints
+export function fetchRuOptions(): Promise<RuOptionsData> {
+  return fetchWithColdStart<RuOptionsData>("/api/ru/options", { cache: "force-cache" }, 2);
+}
+
+export function postRuPredict(payload: RuPredictRequest): Promise<RuPredictResponse> {
+  const body = Object.fromEntries(
+    Object.entries(payload).filter(([, v]) => v !== undefined && v !== "" && v !== null)
+  );
+  return fetchWithColdStart<RuPredictResponse>(
+    "/api/ru/predict",
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    },
+    2
+  );
+}
+
+export function postRuCurve(
+  payload: RuPredictRequest & { vary: "mileage_km" | "year" }
+): Promise<RuCurveResponse> {
+  const body = Object.fromEntries(
+    Object.entries(payload).filter(([, v]) => v !== undefined && v !== "" && v !== null)
+  );
+  return fetchWithColdStart<RuCurveResponse>(
+    "/api/ru/curve",
     {
       method: "POST",
       body: JSON.stringify(body),

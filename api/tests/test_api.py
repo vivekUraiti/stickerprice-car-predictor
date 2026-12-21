@@ -157,3 +157,75 @@ def test_curve_mileage_and_year(client: TestClient) -> None:
         assert body["vary"] == vary
         assert len(body["points"]) >= 10
         assert all(p["range_low_usd"] <= p["estimated_price_usd"] <= p["range_high_usd"] for p in body["points"])
+
+
+
+def test_russia_endpoints_and_zero_cross_contamination(client: TestClient) -> None:
+    health = client.get("/health").json()
+    assert health["status"] == "ok"
+    assert health["markets"]["us"]["loaded"] is True
+    assert health["markets"]["ru"]["loaded"] is True
+    assert health["markets"]["us"]["model"] == "LGBMRegressor"
+    assert health["markets"]["ru"]["model"] == "LGBMRegressor"
+
+    for ep in ("/api/us/options", "/api/us/insights", "/api/us/metrics", "/api/ru/options"):
+        r = client.get(ep)
+        assert r.status_code == 200
+        assert isinstance(r.json(), dict)
+
+    # Reject USA fields sent to Russia endpoint (extra="forbid")
+    cross_ru = client.post(
+        "/api/ru/predict",
+        json={
+            "brand": "toyota",
+            "name": "Toyota Camry",
+            "year": 2018,
+            "mileage_km": 90000,
+            "mileage_miles": 55000,
+        },
+    )
+    assert cross_ru.status_code == 422
+
+    # Reject Russia fields sent to USA endpoint (extra="forbid")
+    cross_us = client.post(
+        "/api/us/predict",
+        json={
+            "make": "Toyota",
+            "model": "Camry",
+            "year": 2021,
+            "mileage_miles": 45000,
+            "mileage_km": 72000,
+        },
+    )
+    assert cross_us.status_code == 422
+
+    # Russia curve across km and year
+    for vary in ("mileage_km", "year"):
+        rc = client.post(
+            "/api/ru/curve",
+            json={
+                "brand": "lada",
+                "name": "Лада Веста",
+                "year": 2021,
+                "mileage_km": 62000,
+                "engine_litres": 1.6,
+                "horsepower": 106,
+                "fuel": "бензин",
+                "transmission": "МКПП",
+                "drive": "передний",
+                "steering": "левый",
+                "body_type": "седан",
+                "region": "Новосибирская область",
+                "city": "Новосибирск",
+                "vary": vary,
+            },
+        )
+        assert rc.status_code == 200
+        body = rc.json()
+        assert body["market"] == "ru"
+        assert body["currency"] == "RUB"
+        assert len(body["points"]) >= 10
+        assert all(
+            p["range_low_rub"] <= p["estimated_price_rub"] <= p["range_high_rub"]
+            for p in body["points"]
+        )

@@ -51,3 +51,45 @@ export const estimateFormSchema = z.object({
 
 export type EstimateFormValues = z.input<typeof estimateFormSchema>;
 export type EstimateFormParsed = z.output<typeof estimateFormSchema>;
+
+export const ruEstimateFormSchema = z.object({
+  brand: z.string().trim().min(1, "Select a brand."),
+  name: z.string().trim().min(1, "Select a model."),
+  year: z.coerce
+    .number({ invalid_type_error: "Enter a production year." })
+    .int("Year must be a whole number.")
+    .min(1980, "Year must be between 1980 and 2025.")
+    .max(2025, "Year cannot exceed 2025."),
+  mileage_km: z.coerce
+    .number({ invalid_type_error: "Enter mileage in kilometers." })
+    .int("Kilometers must be a whole number.")
+    .min(100, "Mileage must be at least 100 km.")
+    .max(1_000_000, "Mileage cannot exceed 1,000,000 km."),
+  engine_litres: z
+    .union([z.literal(""), z.coerce.number()])
+    .optional()
+    .refine(
+      (val) => val === "" || val === undefined || (val >= 0.5 && val <= 9.0),
+      "Engine displacement must be between 0.5 L and 9.0 L."
+    ),
+  horsepower: z
+    .union([z.literal(""), z.coerce.number()])
+    .optional()
+    .refine(
+      (val) => val === "" || val === undefined || (Number.isInteger(val) && val >= 20 && val <= 1500),
+      "Horsepower must be an integer between 20 and 1,500 hp."
+    ),
+  fuel: z.string().trim().optional().default("бензин"),
+  transmission: z.string().trim().optional().default("АКПП"),
+  drive: z.string().trim().optional().default("передний"),
+  steering: z.string().trim().optional().default("левый"),
+  body_type: z.string().trim().optional().default("седан"),
+  color: z.string().trim().optional().default("черный"),
+  trim: z.string().trim().max(120).optional().default(""),
+  region: z.string().trim().optional().default("Москва"),
+  city: z.string().trim().optional().default("Москва"),
+  needs_repair: z.boolean().optional().default(false),
+});
+
+export type RuEstimateFormValues = z.input<typeof ruEstimateFormSchema>;
+export type RuEstimateFormParsed = z.output<typeof ruEstimateFormSchema>;

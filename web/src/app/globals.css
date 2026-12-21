@@ -12,15 +12,20 @@
   --color-accent-ink: var(--accent-primary-ink);
   --color-accent-text: var(--accent-text);
   --color-signal: var(--accent-signal);
+  --color-signal-ink: var(--accent-signal-ink);
   --color-danger: var(--status-danger);
   --color-focus: var(--focus-ring);
 
-  --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-display: var(--font-archivo), "Archivo", var(--font-ibm-sans), system-ui, sans-serif;
   --font-sans: var(--font-ibm-sans), "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
 }
 
-:root {
+/* =========================================================================
+   Market 1: USA — "American Monroney Window Sticker" (Default)
+   ========================================================================= */
+:root,
+html[data-market="us"] {
   --bg-canvas: #fafbfc;
   --bg-surface: #ffffff;
   --bg-subtle: #f1f3f5;
@@ -39,13 +44,16 @@
   --chart-series-muted: #98a2ad;
   --selection-bg: #f5c518;
   --selection-ink: #1c2126;
-  --press-accent: #065f46;
+  --press-accent: #00664f;
   --press-grid: rgba(28, 33, 38, 0.055);
   --press-crop: rgba(28, 33, 38, 0.35);
+  --footer-bg: #181d22;
+  --footer-deep: #12161a;
   color-scheme: light;
 }
 
-.dark {
+.dark,
+html.dark[data-market="us"] {
   --bg-canvas: #1c2126;
   --bg-surface: #232930;
   --bg-subtle: #161a1e;
@@ -67,6 +75,67 @@
   --press-accent: #34b896;
   --press-grid: rgba(250, 251, 252, 0.055);
   --press-crop: rgba(250, 251, 252, 0.35);
+  --footer-bg: #181d22;
+  --footer-deep: #12161a;
+  color-scheme: dark;
+}
+
+/* =========================================================================
+   Market 2: Russia — "Technical Spec Passport (ПТС Editorial)"
+   Birch Archival Paper #F7F6F2 · Graphite Ink #14171C · Siberian Cobalt #1D4ED8
+   Inspection Ochre #D97706 · Steel Rule #D6D9DF · Vermilion #C8331F
+   ========================================================================= */
+html[data-market="ru"] {
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #fcfbf8;
+  --bg-subtle: #eceae3;
+  --ink-primary: #14171c;
+  --ink-secondary: #4a515e;
+  --border-hairline: #d6d9df;
+  --border-strong: #14171c;
+  --accent-primary: #1d4ed8;
+  --accent-primary-ink: #f7f6f2;
+  --accent-text: #1d4ed8;
+  --accent-signal: #d97706;
+  --accent-signal-ink: #ffffff;
+  --status-danger: #c8331f;
+  --focus-ring: #1d4ed8;
+  --chart-grid: #dedcd4;
+  --chart-series-muted: #8b93a1;
+  --selection-bg: #1d4ed8;
+  --selection-ink: #f7f6f2;
+  --press-accent: #1d4ed8;
+  --press-grid: rgba(29, 78, 216, 0.06);
+  --press-crop: rgba(20, 23, 28, 0.38);
+  --footer-bg: #0f131a;
+  --footer-deep: #0a0d12;
+  color-scheme: light;
+}
+
+html.dark[data-market="ru"] {
+  --bg-canvas: #0f131a;
+  --bg-surface: #161c26;
+  --bg-subtle: #0b0e14;
+  --ink-primary: #f3f5f9;
+  --ink-secondary: #9ba5b7;
+  --border-hairline: #252e3d;
+  --border-strong: #8593aa;
+  --accent-primary: #1d4ed8;
+  --accent-primary-ink: #f7f6f2;
+  --accent-text: #60a5fa;
+  --accent-signal: #d97706;
+  --accent-signal-ink: #ffffff;
+  --status-danger: #f26b5b;
+  --focus-ring: #60a5fa;
+  --chart-grid: #222b3a;
+  --chart-series-muted: #677489;
+  --selection-bg: #d97706;
+  --selection-ink: #ffffff;
+  --press-accent: #60a5fa;
+  --press-grid: rgba(96, 165, 250, 0.065);
+  --press-crop: rgba(243, 245, 249, 0.35);
+  --footer-bg: #0b0f16;
+  --footer-deep: #070a0f;
   color-scheme: dark;
 }
 
@@ -106,7 +175,7 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  font-family: var(--font-archivo), "Archivo", var(--font-ibm-sans), system-ui, sans-serif;
 }
 
 .font-mono-spec {
@@ -122,11 +191,19 @@ body {
   max-width: 65ch;
 }
 
-/* Printed Monroney window sticker surface */
+/* USA Printed Monroney window sticker surface */
 .sticker-frame {
   background-color: var(--bg-surface);
   border: 2px solid var(--border-strong);
   border-radius: 2px;
+}
+
+/* Russia ПТС Technical Spec Passport surface */
+.passport-frame {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: 0 10px 28px -18px rgba(20, 23, 28, 0.28);
 }
 
 .sticker-rule {
@@ -147,15 +224,13 @@ body {
   background-image:
     linear-gradient(to right, var(--press-grid) 1px, transparent 1px),
     linear-gradient(to bottom, var(--press-grid) 1px, transparent 1px);
-  background-size: 36px 36px;
+  background-size: 32px 32px;
 }
 
-/* Safe area helper for iOS home indicator */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Subtle horizontal scroll affordance on mobile tables */
 .table-scroll-fade {
   position: relative;
   overflow-x: auto;
@@ -163,8 +238,8 @@ body {
   background:
     linear-gradient(to right, var(--bg-surface) 24px, transparent) left / 36px 100% no-repeat local,
     linear-gradient(to left, var(--bg-surface) 24px, transparent) right / 36px 100% no-repeat local,
-    linear-gradient(to right, rgba(28, 33, 38, 0.10), transparent) left / 14px 100% no-repeat scroll,
-    linear-gradient(to left, rgba(28, 33, 38, 0.10), transparent) right / 14px 100% no-repeat scroll;
+    linear-gradient(to right, rgba(20, 23, 28, 0.10), transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(20, 23, 28, 0.10), transparent) right / 14px 100% no-repeat scroll;
 }
 
 .dark .table-scroll-fade {
@@ -175,7 +250,6 @@ body {
     linear-gradient(to left, rgba(0, 0, 0, 0.42), transparent) right / 14px 100% no-repeat scroll;
 }
 
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -187,7 +261,6 @@ body {
   background: var(--border-strong);
 }
 
-/* Thumb-friendly editorial sliders (44px touch target) */
 input[type="range"].sticker-slider {
   -webkit-appearance: none;
   appearance: none;

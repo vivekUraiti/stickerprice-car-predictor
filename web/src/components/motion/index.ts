@@ -6,3 +6,6 @@ export { KineticHeadline, KineticSubheading } from "./KineticHeadline";
 export { BlueprintRule } from "./BlueprintRule";
 export { RevealUp } from "./RevealUp";
 export { MonroneyCardEntrance, AdvertisedBadgeStamp } from "./MonroneyCardEntrance";
+export { MarketTransitionWipe } from "./MarketTransitionWipe";
+export { KineticRibbon } from "./KineticRibbon";
+export { StickyStackCard } from "./StickyStackCard";

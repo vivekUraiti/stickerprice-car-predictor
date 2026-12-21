@@ -16,14 +16,14 @@ const archivo = Archivo({
 });
 
 const ibmPlexSans = IBM_Plex_Sans({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-sans",
   display: "swap",
 });
 
 const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
+  subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600"],
   variable: "--font-ibm-mono",
   display: "swap",
@@ -34,24 +34,24 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
   ),
   title: {
-    default: "StickerPrice — Used Car Advertised Price Estimator",
+    default: "StickerPrice — Dual-Market (USA & Russia) Used Car Price Predictor",
     template: "%s | StickerPrice",
   },
   description:
-    "Estimate the advertised price of a used car in the USA using a gradient-boosting model evaluated on real Cars.com listings. Built by Vivek Uraiti at Novosibirsk State University.",
+    "Estimate advertised used-car prices across USA (Cars.com · USD · miles) and Russia (Drom.ru · RUB · km) using dedicated LightGBM models with empirical test-error bands. Built by Vivek Uraiti at Novosibirsk State University.",
   authors: [{ name: "Vivek Uraiti" }],
   creator: "Vivek Uraiti — Novosibirsk State University",
   openGraph: {
-    title: "StickerPrice — Used Car Advertised Price Estimator",
+    title: "StickerPrice — USA ($ USD) & Russia (₽ RUB) Used Car Price Predictor",
     description:
-      "Get an estimated advertised price for any used car in under 30 seconds and inspect the data and test-set errors behind it.",
+      "Compare two dedicated LightGBM pricing pipelines: USA Monroney Window Sticker (Cars.com) and Russia Technical Spec Passport (Drom.ru 2007–2025).",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "StickerPrice — Used Car Advertised Price Estimator",
+    title: "StickerPrice — Dual-Market Used Car Price Predictor",
     description:
-      "Get an estimated advertised price for any used car in under 30 seconds.",
+      "Estimate advertised used-car prices in USD (USA) or RUB (Russia) in under 30 seconds.",
   },
 };
 
@@ -63,9 +63,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-market="us"
       suppressHydrationWarning
       className={`${archivo.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=new URLSearchParams(location.search).get("market");if(m!=="ru"&&m!=="us"){m=localStorage.getItem("stickerprice.market.v2");}if(m==="ru"||m==="us"){document.documentElement.dataset.market=m;}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-ink antialiased">
         <ThemeProvider>
           <MotionProvider>

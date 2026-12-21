@@ -5,39 +5,45 @@ import { useEffect, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { m, useReducedMotion } from "motion/react";
-import { formatUsd } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { useCarPhoto } from "@/lib/carPhotoClient";
-import type { PredictRequest, PredictResponse } from "@/lib/types";
+import type { MarketId } from "@/lib/types";
+import { CarBlueprint2D } from "@/components/sticker/CarBlueprint2D";
 import { CarPhotoFrame } from "@/components/sticker/CarPhotoFrame";
 import { ARCHETYPE_SPECS, resolveCarArchetype } from "@/components/three/archetypes";
-import { ProceduralCar3D, type CarVisualMode } from "@/components/three/ProceduralCar3D";
+import { ProceduralCar3D } from "@/components/three/ProceduralCar3D";
 import { StudioCanvas } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
 
-type CompareGlobalMode = "studio" | "xray" | "photo";
-type CompareSlotMode = "3d" | "photo";
+type CompareGlobalMode = "blueprint2d" | "photo" | "studio";
 
-export interface CompareStageSlot {
+export interface CompareStageBay {
   id: string;
-  vehicle: PredictRequest;
-  result: PredictResponse | null;
+  make: string;
+  model: string;
+  year: number;
+  mileageMilesEquiv: number;
+  bodyType?: string | null;
+  drive?: string | null;
+  steering?: string | null;
+  price: number | null;
   loading: boolean;
 }
 
 interface CompareStage3DProps {
-  slots: CompareStageSlot[];
+  market: MarketId;
+  bays: CompareStageBay[];
   lowestPrice: number | null;
 }
 
 const GLOBAL_MODES: Array<{ id: CompareGlobalMode; label: string }> = [
-  { id: "studio", label: "3D Studio" },
-  { id: "xray", label: "Blueprint" },
-  { id: "photo", label: "Real Photo" },
+  { id: "blueprint2d", label: "2D Blueprints" },
+  { id: "photo", label: "Real Photos" },
+  { id: "studio", label: "3D Showroom" },
 ];
 
 function AdaptiveCamera({ count }: { count: number }) {
   const { camera, size } = useThree();
-
   useEffect(() => {
     const isNarrow = size.width < 640;
     const isMedium = size.width < 1024;
@@ -59,7 +65,6 @@ function AdaptiveCamera({ count }: { count: number }) {
     camera.lookAt(0, 0.65, 0);
     camera.updateProjectionMatrix();
   }, [camera, size.width, count]);
-
   return null;
 }
 
@@ -76,156 +81,59 @@ function StudioLights() {
 }
 
 function CompareBayPhoto({
-  slot,
+  bay,
   letter,
   isLowest,
-  onSwitchTo3D,
+  onFallback,
 }: {
-  slot: CompareStageSlot;
+  bay: CompareStageBay;
   letter: string;
   isLowest: boolean;
-  onSwitchTo3D: () => void;
+  onFallback: () => void;
 }) {
   const { data: photoData, loading: photoLoading } = useCarPhoto(
-    {
-      make: slot.vehicle.make,
-      model: slot.vehicle.model,
-      year: slot.vehicle.year,
-    },
+    { make: bay.make, model: bay.model, year: bay.year },
     true
   );
 
   return (
     <CarPhotoFrame
-      make={slot.vehicle.make}
-      model={slot.vehicle.model}
-      year={slot.vehicle.year}
+      make={bay.make}
+      model={bay.model}
+      year={bay.year}
       photo={photoData}
       loading={photoLoading}
       compact
       highlightBorder={isLowest}
       bayLabel={`BAY ${letter}${isLowest ? " · LOWEST" : ""}`}
-      className="h-[220px] w-full sm:h-[260px]"
-      onSwitchTo3D={onSwitchTo3D}
+      className="h-[210px] w-full sm:h-[245px]"
+      onSwitchTo3D={onFallback}
     />
   );
 }
 
-function CompareBay3D({
-  slot,
-  letter,
-  visualMode,
-  isLowest,
-}: {
-  slot: CompareStageSlot;
-  letter: string;
-  visualMode: CarVisualMode;
-  isLowest: boolean;
-}) {
-  const archetype = resolveCarArchetype(slot.vehicle, false);
-  const spec = ARCHETYPE_SPECS[archetype];
-
-  return (
-    <div
-      className={`relative h-[220px] w-full overflow-hidden rounded-[2px] border bg-subtle/40 sm:h-[260px] ${
-        isLowest ? "border-accent ring-1 ring-accent/40" : "border-hairline"
-      }`}
-    >
-      <span className="font-mono-spec absolute left-2.5 top-2.5 z-20 rounded-[2px] border border-frame/30 bg-surface/90 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-ink backdrop-blur-sm">
-        BAY {letter} · {spec.shortLabel}
-        {isLowest ? " ★" : ""}
-      </span>
-      <StudioCanvas
-        className="h-full w-full"
-        cameraPosition={[4.6, 2.2, 5.1]}
-        fov={34}
-        frameloop="always"
-        ariaLabel={`3D bay ${letter} ${spec.shortLabel} for ${slot.vehicle.year} ${slot.vehicle.make} ${slot.vehicle.model}`}
-      >
-        {({ pointerRef, isTouch }) => (
-          <>
-            <StudioLights />
-            <ProceduralCar3D
-              archetype={archetype}
-              mode={visualMode}
-              mileageMiles={slot.vehicle.mileage_miles || 45000}
-              year={slot.vehicle.year || 2021}
-              scanTriggerKey={
-                slot.result
-                  ? `${slot.result.label}-${slot.result.estimated_price_exact}`
-                  : `${slot.vehicle.make}-${slot.vehicle.model}`
-              }
-              pointerRef={pointerRef}
-              highlightFloor={isLowest}
-              interactiveTilt
-              showGrid
-            />
-            {!isTouch && (
-              <OrbitControls
-                enableZoom={false}
-                enablePan={false}
-                enableDamping
-                dampingFactor={0.08}
-                minPolarAngle={Math.PI * 0.24}
-                maxPolarAngle={Math.PI * 0.46}
-                target={[0, 0.65, 0]}
-              />
-            )}
-          </>
-        )}
-      </StudioCanvas>
-    </div>
-  );
-}
-
-export function CompareStage3D({ slots, lowestPrice }: CompareStage3DProps) {
+export function CompareStage3D({ market, bays, lowestPrice }: CompareStage3DProps) {
   const reduced = useReducedMotion();
-  const [globalVisualMode, setGlobalVisualMode] = useState<"studio" | "xray">("studio");
-  const [slotModes, setSlotModes] = useState<Record<string, CompareSlotMode>>({});
+  const [mode, setMode] = useState<CompareGlobalMode>("blueprint2d");
 
-  const count = slots.length;
+  const count = bays.length;
   const baySpacing = count === 3 ? 3.7 : 4.55;
   const carScale = count === 3 ? 0.68 : 0.78;
-
-  const getSlotMode = (id: string): CompareSlotMode => slotModes[id] ?? "3d";
-
-  const photoCount = slots.filter((s) => getSlotMode(s.id) === "photo").length;
-  const anyPhoto = photoCount > 0;
-  const activeGlobalMode: CompareGlobalMode =
-    photoCount === count && count > 0 ? "photo" : globalVisualMode;
-
-  const handleGlobalMode = (next: CompareGlobalMode) => {
-    if (next === "photo") {
-      const updated: Record<string, CompareSlotMode> = {};
-      slots.forEach((s) => {
-        updated[s.id] = "photo";
-      });
-      setSlotModes(updated);
-    } else {
-      setGlobalVisualMode(next);
-      setSlotModes({});
-    }
-  };
-
-  const toggleSlotMode = (id: string, next: CompareSlotMode) => {
-    setSlotModes((prev) => ({ ...prev, [id]: next }));
-  };
-
-  const getOffsetX = (idx: number) => {
-    if (count === 1) return 0;
-    return (idx - (count - 1) / 2) * baySpacing;
-  };
+  const getOffsetX = (idx: number) =>
+    count === 1 ? 0 : (idx - (count - 1) / 2) * baySpacing;
 
   return (
     <div className="mt-6 rounded-[2px] border border-frame bg-surface p-3 sm:p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5 font-mono-spec text-[10px] uppercase tracking-[0.06em] text-ink-muted">
           <span className="font-semibold text-ink">
-            {anyPhoto
-              ? "Multi-Bay Comparison · Real Photo & 3D Hybrid"
-              : "Twin/Multi-Bay 3D Showroom · Single Shared WebGL Context"}
+            {market === "ru"
+              ? "ПТС Multi-Bay Comparison · RUB (₽) · Kilometers"
+              : "Monroney Multi-Bay Comparison · USD ($) · Miles"}
           </span>
-          <span>Lowest estimate highlighted in forest green</span>
+          <span>
+            Lowest quote highlighted in {market === "ru" ? "Siberian cobalt" : "road-sign green"}
+          </span>
         </div>
 
         <div
@@ -234,21 +142,21 @@ export function CompareStage3D({ slots, lowestPrice }: CompareStage3DProps) {
           className="inline-flex rounded-[2px] border border-hairline bg-subtle p-0.5"
         >
           {GLOBAL_MODES.map((mItem) => {
-            const active = activeGlobalMode === mItem.id;
+            const active = mode === mItem.id;
             return (
               <button
                 key={mItem.id}
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => handleGlobalMode(mItem.id)}
+                onClick={() => setMode(mItem.id)}
                 className={`relative min-h-8 rounded-[2px] px-2.5 font-mono-spec text-[10px] font-semibold uppercase tracking-[0.04em] transition-colors sm:px-3 ${
                   active ? "text-canvas" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {active && (
                   <m.span
-                    layoutId="compare-stage-mode"
+                    layoutId={`compare-stage-mode-${market}`}
                     transition={
                       reduced
                         ? { duration: 0 }
@@ -264,78 +172,101 @@ export function CompareStage3D({ slots, lowestPrice }: CompareStage3DProps) {
         </div>
       </div>
 
-      {anyPhoto ? (
+      {mode === "blueprint2d" ? (
         <div
           className={`grid grid-cols-1 gap-3 ${
             count === 3 ? "sm:grid-cols-3" : count === 2 ? "sm:grid-cols-2" : ""
           }`}
         >
-          {slots.map((slot, idx) => {
+          {bays.map((bay, idx) => {
             const letter = String.fromCharCode(65 + idx);
             const isLowest =
-              slots.length > 1 &&
-              lowestPrice !== null &&
-              slot.result?.estimated_price_usd === lowestPrice;
-            const slotMode = getSlotMode(slot.id);
-
-            return slotMode === "photo" ? (
+              bays.length > 1 && lowestPrice !== null && bay.price === lowestPrice;
+            return (
+              <div
+                key={bay.id}
+                className={`rounded-[2px] ${
+                  isLowest ? "ring-2 ring-accent" : ""
+                }`}
+              >
+                <CarBlueprint2D
+                  make={bay.make}
+                  model={bay.model}
+                  bodyType={bay.bodyType}
+                  year={bay.year}
+                  drive={bay.drive}
+                  steering={bay.steering}
+                  market={market}
+                  className="min-h-[175px]"
+                />
+                <div className="flex items-center justify-between border-x border-b border-hairline bg-subtle/60 px-3 py-1.5 font-mono-spec text-[10px] uppercase">
+                  <span>
+                    <strong>BAY {letter}</strong> · {bay.year} {bay.model}
+                  </span>
+                  <span className="font-bold text-ink">
+                    {bay.loading
+                      ? "…"
+                      : bay.price !== null
+                        ? `${formatMoney(bay.price, market)}${isLowest ? " ★" : ""}`
+                        : "—"}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : mode === "photo" ? (
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            count === 3 ? "sm:grid-cols-3" : count === 2 ? "sm:grid-cols-2" : ""
+          }`}
+        >
+          {bays.map((bay, idx) => {
+            const letter = String.fromCharCode(65 + idx);
+            const isLowest =
+              bays.length > 1 && lowestPrice !== null && bay.price === lowestPrice;
+            return (
               <CompareBayPhoto
-                key={slot.id}
-                slot={slot}
+                key={bay.id}
+                bay={bay}
                 letter={letter}
                 isLowest={isLowest}
-                onSwitchTo3D={() => toggleSlotMode(slot.id, "3d")}
-              />
-            ) : (
-              <CompareBay3D
-                key={slot.id}
-                slot={slot}
-                letter={letter}
-                visualMode={globalVisualMode}
-                isLowest={isLowest}
+                onFallback={() => setMode("blueprint2d")}
               />
             );
           })}
         </div>
       ) : (
         <StudioCanvas
-          className="h-[220px] w-full sm:h-[290px]"
+          className="h-[220px] w-full sm:h-[280px]"
           cameraPosition={[0.4, 2.7, 8.4]}
           fov={35}
           frameloop="always"
           ariaLabel="Side-by-side 3D vehicle comparison bays"
-          fallback={
-            <div className="flex h-full items-center justify-center rounded-[2px] border border-dashed border-hairline bg-subtle/50 px-4 text-center font-mono-spec text-xs text-ink-muted">
-              Comparing {count} vehicle{count === 1 ? "" : "s"} below
-            </div>
-          }
         >
           {({ pointerRef, isTouch }) => (
             <>
               <AdaptiveCamera count={count} />
               <StudioLights />
-              {slots.map((slot, idx) => {
-                const archetype = resolveCarArchetype(slot.vehicle, false);
+              {bays.map((bay, idx) => {
+                const archetype = resolveCarArchetype(
+                  bay.make,
+                  bay.model,
+                  bay.bodyType,
+                  true
+                );
                 const isLowest =
-                  slots.length > 1 &&
-                  lowestPrice !== null &&
-                  slot.result?.estimated_price_usd === lowestPrice;
-                const offsetX = getOffsetX(idx);
-
+                  bays.length > 1 && lowestPrice !== null && bay.price === lowestPrice;
                 return (
                   <ProceduralCar3D
-                    key={slot.id}
+                    key={bay.id}
                     archetype={archetype}
-                    mode={globalVisualMode}
-                    mileageMiles={slot.vehicle.mileage_miles || 45000}
-                    year={slot.vehicle.year || 2021}
-                    scanTriggerKey={
-                      slot.result
-                        ? `${slot.result.label}-${slot.result.estimated_price_exact}`
-                        : `${slot.vehicle.make}-${slot.vehicle.model}`
-                    }
+                    mode="studio"
+                    mileageMiles={bay.mileageMilesEquiv || 45000}
+                    year={bay.year || 2021}
+                    scanTriggerKey={`${bay.id}-${bay.price ?? 0}`}
                     pointerRef={pointerRef}
-                    position={[offsetX, 0, 0]}
+                    position={[getOffsetX(idx), 0, 0]}
                     scale={carScale}
                     highlightFloor={isLowest}
                     interactiveTilt
@@ -359,62 +290,43 @@ export function CompareStage3D({ slots, lowestPrice }: CompareStage3DProps) {
         </StudioCanvas>
       )}
 
-      {/* Bay telemetry legend with independent per-bay 3D / Photo toggle */}
-      <div
-        className={`mt-2 grid grid-cols-1 gap-2 border-t border-hairline pt-2.5 ${
-          count === 3 ? "sm:grid-cols-3" : count === 2 ? "sm:grid-cols-2" : ""
-        }`}
-      >
-        {slots.map((slot, idx) => {
-          const letter = String.fromCharCode(65 + idx);
-          const archetype = resolveCarArchetype(slot.vehicle, false);
-          const spec = ARCHETYPE_SPECS[archetype];
-          const isLowest =
-            slots.length > 1 &&
-            lowestPrice !== null &&
-            slot.result?.estimated_price_usd === lowestPrice;
-          const slotMode = getSlotMode(slot.id);
-
-          return (
-            <div
-              key={`bay-${slot.id}`}
-              className={`flex items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 font-mono-spec text-[10px] uppercase tracking-[0.04em] ${
-                isLowest
-                  ? "border-accent bg-accent/10 text-ink"
-                  : "border-hairline bg-subtle/60 text-ink-muted"
-              }`}
-            >
-              <span className="truncate">
-                <strong className="text-ink">BAY {letter}</strong> · {slot.vehicle.year}{" "}
-                {slot.vehicle.model} [{spec.shortLabel}]
-              </span>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="font-semibold text-ink">
-                  {slot.loading
+      {mode !== "blueprint2d" && (
+        <div
+          className={`mt-2 grid grid-cols-1 gap-2 border-t border-hairline pt-2.5 ${
+            count === 3 ? "sm:grid-cols-3" : count === 2 ? "sm:grid-cols-2" : ""
+          }`}
+        >
+          {bays.map((bay, idx) => {
+            const letter = String.fromCharCode(65 + idx);
+            const archetype = resolveCarArchetype(bay.make, bay.model, bay.bodyType, true);
+            const spec = ARCHETYPE_SPECS[archetype];
+            const isLowest =
+              bays.length > 1 && lowestPrice !== null && bay.price === lowestPrice;
+            return (
+              <div
+                key={`legend-${bay.id}`}
+                className={`flex items-center justify-between gap-2 rounded-[2px] border px-2.5 py-1.5 font-mono-spec text-[10px] uppercase tracking-[0.04em] ${
+                  isLowest
+                    ? "border-accent bg-accent/10 text-ink"
+                    : "border-hairline bg-subtle/60 text-ink-muted"
+                }`}
+              >
+                <span className="truncate">
+                  <strong className="text-ink">BAY {letter}</strong> · {bay.year}{" "}
+                  {bay.model} [{spec.shortLabel}]
+                </span>
+                <span className="shrink-0 font-semibold text-ink">
+                  {bay.loading
                     ? "…"
-                    : slot.result
-                      ? `${formatUsd(slot.result.estimated_price_usd)}${isLowest ? " ★" : ""}`
+                    : bay.price !== null
+                      ? `${formatMoney(bay.price, market)}${isLowest ? " ★" : ""}`
                       : "—"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleSlotMode(slot.id, slotMode === "photo" ? "3d" : "photo")
-                  }
-                  aria-label={`Toggle bay ${letter} between 3D and real photo`}
-                  className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-semibold uppercase transition-colors ${
-                    slotMode === "photo"
-                      ? "border-ink bg-ink text-canvas"
-                      : "border-hairline bg-surface text-ink-muted hover:border-frame hover:text-ink"
-                  }`}
-                >
-                  {slotMode === "photo" ? "Photo" : "3D"}
-                </button>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

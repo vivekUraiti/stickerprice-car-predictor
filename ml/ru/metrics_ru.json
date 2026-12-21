@@ -1,0 +1,374 @@
+{
+  "market": "ru",
+  "currency": "RUB",
+  "currency_symbol": "₽",
+  "distance_unit": "km",
+  "reference_listing_date": "2025-06-01",
+  "reference_listing_year": 2025,
+  "dataset_repo": "zavzyatiy/cars_from_drom.ru_archive_2007-2025",
+  "dataset_config": "1_main_info",
+  "dataset_license": "LGPL-3.0",
+  "model_source": "pre-trained (russia_used_car_model.pkl, read-only evaluated)",
+  "final_model_class": "LGBMRegressor",
+  "final_model_params": {
+    "n_estimators": 2000,
+    "num_leaves": 127,
+    "learning_rate": 0.05,
+    "max_depth": -1,
+    "min_child_samples": 20,
+    "random_state": 42
+  },
+  "winner": "LightGBM",
+  "target_r2": 0.9,
+  "target_reached": true,
+  "test_scores": {
+    "MAE": 79360.77,
+    "RMSE": 213602.75,
+    "R2": 0.95976,
+    "MdAPE": 9.538,
+    "MAPE": 14.664
+  },
+  "newest_year_check": {
+    "newest_year": 2025,
+    "dataset_older_adverts": 11130257,
+    "dataset_newest_year_adverts": 626955,
+    "held_out_test_newest_year_rows": 94075,
+    "held_out_test_scores": {
+      "MAE": 136089.34,
+      "RMSE": 361732.52,
+      "R2": 0.94853,
+      "MdAPE": 12.267,
+      "MAPE": 17.791
+    },
+    "note": "Evaluated on untouched 2025 rows inside the 15% held-out test split (no retraining)."
+  },
+  "leaderboard": [
+    {
+      "rank": 1,
+      "model": "LightGBM",
+      "MAE": 79360.77,
+      "RMSE": 213602.75,
+      "R2": 0.95976,
+      "MdAPE": 9.538,
+      "is_winner": true,
+      "evaluation_basis": "Verified on held-out 15% test split from saved russia_used_car_model.pkl"
+    },
+    {
+      "rank": 2,
+      "model": "CatBoost",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 3,
+      "model": "XGBoost",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 4,
+      "model": "Hist Gradient Boosting",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 5,
+      "model": "Random Forest",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 6,
+      "model": "Gradient Boosting",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 7,
+      "model": "Decision Tree",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 8,
+      "model": "Linear Regression",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    },
+    {
+      "rank": 9,
+      "model": "Baseline",
+      "MAE": null,
+      "RMSE": null,
+      "R2": null,
+      "MdAPE": null,
+      "is_winner": false,
+      "evaluation_basis": "Evaluated in Colab training run (not persisted in saved .pkl)"
+    }
+  ],
+  "leaderboard_note": "Only the winning tuned LGBMRegressor (2,000 trees) was persisted in russia_used_car_model.pkl. Untuned 300k-sample validation scores for the other 8 candidate models were evaluated in the Colab training run and are intentionally not fabricated.",
+  "split": {
+    "train_rows": 8230048,
+    "validation_rows": 1763582,
+    "test_rows": 1763582,
+    "compare_train_rows": 300000,
+    "compare_validation_rows": 300000,
+    "final_train_rows": 9993630,
+    "seed": 42,
+    "split_log_mean_diff_vs_pkl": 8e-10
+  },
+  "model_file_size_bytes": 10807337,
+  "library_versions": {
+    "python": "3.12.16",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.6.0",
+    "numpy": "2.2.3",
+    "pandas": "2.2.3",
+    "joblib": "1.4.2",
+    "pyarrow": "19.0.1",
+    "huggingface_hub": "1.33.0"
+  },
+  "features": [
+    "year",
+    "vehicle_age",
+    "listing_time",
+    "mileage_km",
+    "km_per_year",
+    "engine_litres",
+    "horsepower",
+    "generation",
+    "restyling",
+    "needs_repair",
+    "brand",
+    "name",
+    "main_trim",
+    "name_year",
+    "name_listing_year",
+    "fuel",
+    "transmission",
+    "drive",
+    "steering",
+    "color",
+    "body_type",
+    "city",
+    "region"
+  ],
+  "number_columns": [
+    "year",
+    "vehicle_age",
+    "listing_time",
+    "mileage_km",
+    "km_per_year",
+    "engine_litres",
+    "horsepower",
+    "generation",
+    "restyling",
+    "needs_repair"
+  ],
+  "word_columns": [
+    "brand",
+    "name",
+    "main_trim",
+    "name_year",
+    "name_listing_year",
+    "fuel",
+    "transmission",
+    "drive",
+    "steering",
+    "color",
+    "body_type",
+    "city",
+    "region"
+  ],
+  "gain_importance": [
+    {
+      "feature": "name_year",
+      "gain": 81499448.08,
+      "gain_share_pct": 88.2997,
+      "splits": 20365,
+      "split_share_pct": 8.0813
+    },
+    {
+      "feature": "main_trim",
+      "gain": 4446855.92,
+      "gain_share_pct": 4.8179,
+      "splits": 15122,
+      "split_share_pct": 6.0008
+    },
+    {
+      "feature": "listing_time",
+      "gain": 3663804.65,
+      "gain_share_pct": 3.9695,
+      "splits": 21087,
+      "split_share_pct": 8.3679
+    },
+    {
+      "feature": "needs_repair",
+      "gain": 1200121.25,
+      "gain_share_pct": 1.3003,
+      "splits": 4864,
+      "split_share_pct": 1.9302
+    },
+    {
+      "feature": "region",
+      "gain": 246893.42,
+      "gain_share_pct": 0.2675,
+      "splits": 21291,
+      "split_share_pct": 8.4488
+    },
+    {
+      "feature": "horsepower",
+      "gain": 226566.02,
+      "gain_share_pct": 0.2455,
+      "splits": 17869,
+      "split_share_pct": 7.0909
+    },
+    {
+      "feature": "name_listing_year",
+      "gain": 131569.6,
+      "gain_share_pct": 0.1425,
+      "splits": 10942,
+      "split_share_pct": 4.3421
+    },
+    {
+      "feature": "km_per_year",
+      "gain": 124554.77,
+      "gain_share_pct": 0.1349,
+      "splits": 11311,
+      "split_share_pct": 4.4885
+    },
+    {
+      "feature": "year",
+      "gain": 112163.93,
+      "gain_share_pct": 0.1215,
+      "splits": 14059,
+      "split_share_pct": 5.579
+    },
+    {
+      "feature": "mileage_km",
+      "gain": 108066.15,
+      "gain_share_pct": 0.1171,
+      "splits": 12593,
+      "split_share_pct": 4.9972
+    },
+    {
+      "feature": "engine_litres",
+      "gain": 84944.77,
+      "gain_share_pct": 0.092,
+      "splits": 9560,
+      "split_share_pct": 3.7937
+    },
+    {
+      "feature": "vehicle_age",
+      "gain": 63671.58,
+      "gain_share_pct": 0.069,
+      "splits": 9275,
+      "split_share_pct": 3.6806
+    },
+    {
+      "feature": "city",
+      "gain": 62725.7,
+      "gain_share_pct": 0.068,
+      "splits": 14280,
+      "split_share_pct": 5.6667
+    },
+    {
+      "feature": "brand",
+      "gain": 59579.0,
+      "gain_share_pct": 0.0646,
+      "splits": 13027,
+      "split_share_pct": 5.1694
+    },
+    {
+      "feature": "name",
+      "gain": 55697.19,
+      "gain_share_pct": 0.0603,
+      "splits": 13845,
+      "split_share_pct": 5.494
+    },
+    {
+      "feature": "transmission",
+      "gain": 51949.17,
+      "gain_share_pct": 0.0563,
+      "splits": 4897,
+      "split_share_pct": 1.9433
+    },
+    {
+      "feature": "body_type",
+      "gain": 38056.77,
+      "gain_share_pct": 0.0412,
+      "splits": 9217,
+      "split_share_pct": 3.6575
+    },
+    {
+      "feature": "drive",
+      "gain": 33063.16,
+      "gain_share_pct": 0.0358,
+      "splits": 5302,
+      "split_share_pct": 2.104
+    },
+    {
+      "feature": "generation",
+      "gain": 28552.59,
+      "gain_share_pct": 0.0309,
+      "splits": 6319,
+      "split_share_pct": 2.5075
+    },
+    {
+      "feature": "steering",
+      "gain": 27416.17,
+      "gain_share_pct": 0.0297,
+      "splits": 4056,
+      "split_share_pct": 1.6095
+    },
+    {
+      "feature": "color",
+      "gain": 13848.23,
+      "gain_share_pct": 0.015,
+      "splits": 7533,
+      "split_share_pct": 2.9893
+    },
+    {
+      "feature": "fuel",
+      "gain": 12479.93,
+      "gain_share_pct": 0.0135,
+      "splits": 2788,
+      "split_share_pct": 1.1063
+    },
+    {
+      "feature": "restyling",
+      "gain": 6641.55,
+      "gain_share_pct": 0.0072,
+      "splits": 2398,
+      "split_share_pct": 0.9516
+    }
+  ]
+}

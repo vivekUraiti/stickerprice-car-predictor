@@ -6,37 +6,51 @@ import { useFrame } from "@react-three/fiber";
 import { Edges, OrbitControls } from "@react-three/drei";
 import { m, useReducedMotion } from "motion/react";
 import * as THREE from "three";
-import { formatNumber, formatUsd } from "@/lib/format";
+import { formatDistance, formatMoney } from "@/lib/format";
 import { useCarPhoto } from "@/lib/carPhotoClient";
-import type { CurveResponse, PredictRequest } from "@/lib/types";
+import type { MarketId } from "@/lib/types";
+import { CarBlueprint2D } from "@/components/sticker/CarBlueprint2D";
 import { CarPhotoFrame } from "@/components/sticker/CarPhotoFrame";
 import { ARCHETYPE_SPECS, resolveCarArchetype } from "@/components/three/archetypes";
 import { ProceduralCar3D, type CarVisualMode } from "@/components/three/ProceduralCar3D";
 import { StudioCanvas } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
 
-type WhatIfStageMode = CarVisualMode | "photo";
+type WhatIfStageMode = "blueprint2d" | CarVisualMode | "photo";
+
+export interface NormalizedCurveStagePoint {
+  x: number;
+  price: number;
+}
 
 interface WhatIfStage3DProps {
-  vehicle: PredictRequest;
-  curve: CurveResponse | null;
-  vary: "mileage" | "year";
+  market: MarketId;
+  make: string;
+  model: string;
+  year: number;
+  distance: number;
+  bodyType?: string | null;
+  drive?: string | null;
+  steering?: string | null;
+  points: NormalizedCurveStagePoint[];
+  basePrice: number | null;
+  vary: "distance" | "year";
   hoveredPoint: { x: number; price: number } | null;
 }
 
 const SCRUB_MODES: Array<{ id: WhatIfStageMode; label: string }> = [
-  { id: "scan", label: "4D Age Scrub" },
-  { id: "studio", label: "3D Studio" },
-  { id: "xray", label: "Blueprint" },
+  { id: "blueprint2d", label: "2D Blueprint" },
   { id: "photo", label: "Real Photo" },
+  { id: "scan", label: "3D Age Scrub" },
+  { id: "studio", label: "3D Studio" },
 ];
 
 function PriceElevationRail({
-  curve,
+  points,
   activeX,
   activePrice,
 }: {
-  curve: CurveResponse | null;
+  points: NormalizedCurveStagePoint[];
   activeX: number;
   activePrice: number | null;
 }) {
@@ -46,24 +60,23 @@ function PriceElevationRail({
   const railSpan = 4.2;
 
   const normalized = useMemo(() => {
-    const pts = curve?.points ?? [];
-    if (pts.length < 2) {
+    if (points.length < 2) {
       return { posts: [] as Array<{ x: number; h: number }>, minX: 0, maxX: 1, minP: 0, maxP: 1 };
     }
-    const minX = pts[0].x;
-    const maxX = pts[pts.length - 1].x;
-    const prices = pts.map((p) => p.estimated_price_usd);
+    const minX = points[0].x;
+    const maxX = points[points.length - 1].x;
+    const prices = points.map((p) => p.price);
     const minP = Math.min(...prices);
     const maxP = Math.max(...prices);
     const rangeX = Math.max(maxX - minX, 1);
     const rangeP = Math.max(maxP - minP, 1);
 
-    const posts = pts.map((p) => ({
+    const posts = points.map((p) => ({
       x: ((p.x - minX) / rangeX - 0.5) * railSpan,
-      h: 0.14 + ((p.estimated_price_usd - minP) / rangeP) * 0.72,
+      h: 0.14 + ((p.price - minP) / rangeP) * 0.72,
     }));
     return { posts, minX, maxX, minP, maxP };
-  }, [curve]);
+  }, [points]);
 
   const targetNormX =
     normalized.maxX > normalized.minX
@@ -107,13 +120,10 @@ function PriceElevationRail({
 
   return (
     <group position={[0, 0, 1.62]}>
-      {/* Base measurement rail */}
       <mesh position={[0, 0.012, 0]}>
         <boxGeometry args={[railSpan + 0.2, 0.018, 0.04]} />
         <meshBasicMaterial color={theme.edgeInk} transparent opacity={0.65} />
       </mesh>
-
-      {/* Curve tick posts representing real /curve predicted points */}
       {normalized.posts.map((post, idx) => (
         <mesh key={idx} position={[post.x, post.h / 2 + 0.01, 0]}>
           <boxGeometry args={[0.045, post.h, 0.045]} />
@@ -121,8 +131,6 @@ function PriceElevationRail({
           <Edges threshold={25} color={theme.edgeMuted} />
         </mesh>
       ))}
-
-      {/* Active gliding forest-green caliper beacon + amber cap */}
       <group ref={beaconRef} position={[targetPosX, 0, 0]}>
         <mesh ref={beaconBarRef} position={[0, targetHeight / 2 + 0.01, 0]}>
           <boxGeometry args={[0.09, 1, 0.09]} />
@@ -150,57 +158,84 @@ function StudioLights() {
   );
 }
 
-export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStage3DProps) {
+export function WhatIfStage3D({
+  market,
+  make,
+  model,
+  year,
+  distance,
+  bodyType,
+  drive,
+  steering,
+  points,
+  basePrice,
+  vary,
+  hoveredPoint,
+}: WhatIfStage3DProps) {
   const reduced = useReducedMotion();
-  const [mode, setMode] = useState<WhatIfStageMode>("scan");
+  const [mode, setMode] = useState<WhatIfStageMode>("blueprint2d");
 
-  const archetype = resolveCarArchetype(vehicle, false);
+  const archetype = resolveCarArchetype(make, model, bodyType, true);
   const spec = ARCHETYPE_SPECS[archetype];
 
-  const activeMileage =
-    hoveredPoint && vary === "mileage" ? hoveredPoint.x : vehicle.mileage_miles;
-  const activeYear =
-    hoveredPoint && vary === "year" ? hoveredPoint.x : vehicle.year;
-  const activePrice = hoveredPoint?.price ?? curve?.base_price_usd ?? null;
-  const activeX = vary === "mileage" ? activeMileage : activeYear;
+  const activeDistance = hoveredPoint && vary === "distance" ? hoveredPoint.x : distance;
+  const activeYear = hoveredPoint && vary === "year" ? hoveredPoint.x : year;
+  const activePrice = hoveredPoint?.price ?? basePrice;
+  const activeX = vary === "distance" ? activeDistance : activeYear;
 
   const isPhoto = mode === "photo";
+  const is2D = mode === "blueprint2d";
   const { data: photoData, loading: photoLoading } = useCarPhoto(
-    { make: vehicle.make, model: vehicle.model, year: activeYear },
+    { make, model, year: activeYear },
     isPhoto
   );
 
-  // Map vehicle year (1995–2026) into clay↔wireframe scan ratio when in 4D Age Scrub mode
-  const ageRatio = THREE.MathUtils.clamp((activeYear - 1995) / (2026 - 1995), 0.12, 0.96);
+  const maxYear = market === "ru" ? 2025 : 2026;
+  const ageRatio = THREE.MathUtils.clamp((activeYear - 1990) / (maxYear - 1990), 0.12, 0.96);
   const scanRatioOverride = mode === "scan" ? ageRatio : null;
 
-  const stageHeightClass = "h-[225px] w-full sm:h-[260px]";
+  const stageHeightClass = "h-[215px] w-full sm:h-[250px]";
+  const milesEquivalent =
+    market === "ru" ? Math.round(activeDistance * 0.621371) : activeDistance;
 
   return (
     <div className="mt-6 rounded-[2px] border border-frame bg-surface p-3 sm:p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 font-mono-spec text-[11px] uppercase tracking-[0.06em] text-ink-muted">
-          <span className="font-semibold text-ink">4D Depreciation Stage</span>
+          <span className="font-semibold text-ink">
+            {market === "ru" ? "ПТС Depreciation Stage" : "Monroney Depreciation Stage"}
+          </span>
           <span className="text-hairline">|</span>
-          <span>{spec.label}</span>
+          <span>{spec.shortLabel}</span>
         </div>
         <div className="font-mono-spec text-xs font-semibold text-ink">
-          {activeYear} · {formatNumber(activeMileage)} mi
+          {activeYear} · {formatDistance(activeDistance, market)}
           {activePrice !== null ? (
-            <span className="ml-2 text-accent-text">{formatUsd(activePrice)}</span>
+            <span className="ml-2 text-accent-text">{formatMoney(activePrice, market)}</span>
           ) : null}
         </div>
       </div>
 
-      {isPhoto ? (
+      {is2D ? (
+        <CarBlueprint2D
+          make={make}
+          model={model}
+          bodyType={bodyType}
+          year={activeYear}
+          drive={drive}
+          steering={steering}
+          market={market}
+          className="flex min-h-[205px] items-center justify-center sm:min-h-[240px]"
+        />
+      ) : isPhoto ? (
         <CarPhotoFrame
-          make={vehicle.make}
-          model={vehicle.model}
+          make={make}
+          model={model}
           year={activeYear}
           photo={photoData}
           loading={photoLoading}
           className={stageHeightClass}
-          onSwitchTo3D={() => setMode("studio")}
+          onSwitchTo3D={() => setMode("blueprint2d")}
         />
       ) : (
         <StudioCanvas
@@ -208,12 +243,15 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
           cameraPosition={[4.8, 2.35, 5.4]}
           fov={33}
           frameloop="always"
-          ariaLabel={`4D depreciation elevation stage for ${activeYear} ${vehicle.make} ${vehicle.model}`}
+          ariaLabel={`Depreciation elevation stage for ${activeYear} ${make} ${model}`}
           fallback={
-            <div className="flex h-full items-center justify-center rounded-[2px] border border-dashed border-hairline bg-subtle/50 px-4 text-center font-mono-spec text-xs text-ink-muted">
-              {activeYear} {vehicle.make} {vehicle.model} · {formatNumber(activeMileage)} mi
-              {activePrice !== null ? ` · ${formatUsd(activePrice)}` : ""}
-            </div>
+            <CarBlueprint2D
+              make={make}
+              model={model}
+              bodyType={bodyType}
+              year={activeYear}
+              market={market}
+            />
           }
         >
           {({ pointerRef, isTouch }) => (
@@ -221,8 +259,8 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
               <StudioLights />
               <ProceduralCar3D
                 archetype={archetype}
-                mode={mode}
-                mileageMiles={activeMileage}
+                mode={mode === "scan" ? "scan" : "studio"}
+                mileageMiles={milesEquivalent}
                 year={activeYear}
                 scanRatioOverride={scanRatioOverride}
                 pointerRef={pointerRef}
@@ -230,7 +268,7 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
                 showGrid
               />
               <PriceElevationRail
-                curve={curve}
+                points={points}
                 activeX={activeX}
                 activePrice={activePrice}
               />
@@ -271,7 +309,7 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
               >
                 {active && (
                   <m.span
-                    layoutId="whatif-stage-mode"
+                    layoutId={`whatif-stage-mode-${market}`}
                     transition={
                       reduced
                         ? { duration: 0 }
@@ -286,7 +324,7 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
           })}
         </div>
         <span className="font-mono-spec text-[10px] text-ink-muted">
-          Drag sliders or hover the curve below to scrub wheels &amp; price rail
+          Drag sliders or hover the curve below to inspect sensitivity
         </span>
       </div>
     </div>

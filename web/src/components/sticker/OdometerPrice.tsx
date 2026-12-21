@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { formatSignedUsd, formatUsd } from "@/lib/format";
+import { formatMoney, formatSignedMoney } from "@/lib/format";
+import type { MarketId } from "@/lib/types";
 
 interface OdometerPriceProps {
   value: number;
+  market?: MarketId;
   className?: string;
   showDelta?: boolean;
 }
@@ -14,27 +16,30 @@ const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export function OdometerPrice({
   value,
+  market = "us",
   className = "",
   showDelta = true,
 }: OdometerPriceProps) {
   const reduced = useReducedMotion();
-  const prevValueRef = useRef<number | null>(null);
+  const prevRef = useRef<{ value: number; market: MarketId } | null>(null);
   const [delta, setDelta] = useState<number | null>(null);
-  const formatted = formatUsd(value);
+  const formatted = formatMoney(value, market);
 
   useEffect(() => {
-    const prev = prevValueRef.current;
-    prevValueRef.current = value;
-    if (prev !== null && prev !== value && showDelta) {
-      const diff = Math.round(value - prev);
+    const prev = prevRef.current;
+    prevRef.current = { value, market };
+    if (prev && prev.market === market && prev.value !== value && showDelta) {
+      const diff = Math.round(value - prev.value);
       if (diff !== 0) {
         setDelta(diff);
         const timer = window.setTimeout(() => setDelta(null), 2600);
         return () => window.clearTimeout(timer);
       }
+    } else if (prev && prev.market !== market) {
+      setDelta(null);
     }
     return undefined;
-  }, [value, showDelta]);
+  }, [value, market, showDelta]);
 
   const direction = delta !== null ? (delta < 0 ? "down" : "up") : null;
 
@@ -50,7 +55,7 @@ export function OdometerPrice({
                 : "border border-accent bg-accent/10 text-accent-text"
             }`}
           >
-            {formatSignedUsd(delta)}
+            {formatSignedMoney(delta, market)}
           </span>
         )}
       </span>
@@ -69,7 +74,7 @@ export function OdometerPrice({
               ? { color: ["var(--ink-primary)", "var(--accent-text)", "var(--ink-primary)"] }
               : undefined
         }
-        transition={{ duration: 0.75, ease: "easeOut" }}
+        transition={{ duration: 0.72, ease: "easeOut" }}
         className={`font-display inline-flex items-baseline tabular-nums leading-none ${className}`}
         aria-label={formatted}
       >
@@ -86,7 +91,7 @@ export function OdometerPrice({
           }
           return (
             <span
-              key={`col-${chars.length - idx}`}
+              key={`col-${market}-${chars.length - idx}`}
               aria-hidden="true"
               className="relative inline-block h-[1em] overflow-hidden align-baseline"
             >
@@ -96,9 +101,9 @@ export function OdometerPrice({
                 animate={{ y: `${-digit * 10}%` }}
                 transition={{
                   type: "spring",
-                  stiffness: 180,
-                  damping: 24,
-                  delay: (chars.length - idx) * 0.025,
+                  stiffness: 190,
+                  damping: 25,
+                  delay: (chars.length - idx) * 0.02,
                 }}
               >
                 {DIGITS.map((d) => (
@@ -115,7 +120,7 @@ export function OdometerPrice({
       <AnimatePresence>
         {delta !== null && (
           <m.span
-            key={`delta-${value}-${delta}`}
+            key={`delta-${market}-${value}-${delta}`}
             initial={{ opacity: 0, y: delta < 0 ? -6 : 6, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.94 }}
@@ -126,7 +131,7 @@ export function OdometerPrice({
                 : "border-accent bg-accent/10 text-accent-text"
             }`}
           >
-            {formatSignedUsd(delta)}
+            {formatSignedMoney(delta, market)}
           </m.span>
         )}
       </AnimatePresence>

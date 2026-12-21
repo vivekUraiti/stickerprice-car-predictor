@@ -37,22 +37,17 @@ interface ParallaxTickProps {
  * Subtle scroll-linked vertical shift for technical captions and registration ticks.
  * Animates strictly transform: translate3d (zero layout reflow).
  */
-export function ParallaxTick({
+function ParallaxTickMotion({
   children,
   range = 8,
   className = "",
 }: ParallaxTickProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
   const y = useTransform(scrollYProgress, [0, 1], [-range, range]);
-
-  if (reduced) {
-    return <div className={className}>{children}</div>;
-  }
 
   return (
     <div ref={ref} className={className}>
@@ -60,5 +55,23 @@ export function ParallaxTick({
         {children}
       </m.div>
     </div>
+  );
+}
+
+export function ParallaxTick({
+  children,
+  range = 8,
+  className = "",
+}: ParallaxTickProps) {
+  const reduced = useReducedMotion();
+
+  if (reduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <ParallaxTickMotion range={range} className={className}>
+      {children}
+    </ParallaxTickMotion>
   );
 }

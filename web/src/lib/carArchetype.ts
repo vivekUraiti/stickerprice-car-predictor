@@ -171,17 +171,37 @@ const HATCHBACK_RE =
 function mapBodyType(bodyType: string, combined: string): CarArchetype | null {
   const b = bodyType.trim().toLowerCase();
   if (!b) return null;
-  if (b.includes("truck") || b.includes("pickup")) return "truck";
-  if (b.includes("minivan") || b.includes("van")) return "minivan";
-  if (b.includes("wagon") || b.includes("estate")) return "wagon";
-  if (b.includes("hatchback")) return "hatchback";
-  if (b.includes("coupe") || b.includes("convertible") || b.includes("roadster")) return "coupe";
+  if (b.includes("truck") || b.includes("pickup") || b.includes("пикап") || b.includes("грузовик") || b.includes("шасси")) {
+    return "truck";
+  }
+  if (b.includes("minivan") || b.includes("van") || b.includes("минивэн") || b.includes("фургон") || b.includes("автобус")) {
+    return "minivan";
+  }
+  if (b.includes("wagon") || b.includes("estate") || b.includes("универсал")) {
+    return "wagon";
+  }
+  if (b.includes("hatchback") || b.includes("хэтчбек")) {
+    return "hatchback";
+  }
+  if (
+    b.includes("coupe") ||
+    b.includes("convertible") ||
+    b.includes("roadster") ||
+    b.includes("купе") ||
+    b.includes("открытый")
+  ) {
+    return "coupe";
+  }
   if (b.includes("crossover")) return "crossover";
-  if (b.includes("suv")) {
-    if (combined && CROSSOVER_RE.test(combined)) return "crossover";
+  if (b.includes("suv") || b.includes("джип")) {
+    if (combined && (CROSSOVER_RE.test(combined) || /(jolion|coolray|tiggo|geely\s+atlas|qashqai|creta|duster|kaptur|arkana|x-trail)/i.test(combined))) {
+      return "crossover";
+    }
     return "suv";
   }
-  if (b.includes("sedan")) return "sedan";
+  if (b.includes("sedan") || b.includes("седан") || b.includes("лифтбек")) {
+    return "sedan";
+  }
   return null;
 }
 

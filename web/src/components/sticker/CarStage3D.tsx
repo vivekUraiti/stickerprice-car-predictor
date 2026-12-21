@@ -1,34 +1,41 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { m, useReducedMotion } from "motion/react";
-import type { PredictRequest, PredictResponse } from "@/lib/types";
+import { useMarket } from "@/lib/MarketContext";
+import type { MarketId, PredictRequest, PredictResponse } from "@/lib/types";
 import { useCarPhoto } from "@/lib/carPhotoClient";
-import { CarOutlineSvg } from "@/components/sticker/CarOutlineSvg";
+import { CarBlueprint2D } from "@/components/sticker/CarBlueprint2D";
 import { CarPhotoFrame } from "@/components/sticker/CarPhotoFrame";
 import { ARCHETYPE_SPECS, resolveCarArchetype } from "@/components/three/archetypes";
 import { ProceduralCar3D, type CarVisualMode } from "@/components/three/ProceduralCar3D";
 import { StudioCanvas } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
 
-type StageMode = CarVisualMode | "photo";
+type StageMode = "blueprint2d" | CarVisualMode | "photo";
 
 interface CarStage3DProps {
-  vehicle: Partial<PredictRequest>;
-  result?: PredictResponse | null;
+  vehicle: Partial<PredictRequest> & {
+    drive?: string | null;
+    steering?: string | null;
+    needs_repair?: boolean;
+  };
+  result?: PredictResponse | { label: string; estimated_price_exact: number } | null;
   loading?: boolean;
   preferExplicitBodyType?: boolean;
   compact?: boolean;
+  default2D?: boolean;
+  marketOverride?: MarketId;
   className?: string;
 }
 
 const MODES: Array<{ id: StageMode; label: string }> = [
-  { id: "studio", label: "3D Studio" },
-  { id: "xray", label: "Blueprint" },
-  { id: "scan", label: "4D Sweep" },
+  { id: "blueprint2d", label: "2D Blueprint" },
   { id: "photo", label: "Real Photo" },
+  { id: "studio", label: "3D Studio" },
+  { id: "xray", label: "3D X-Ray" },
 ];
 
 function StudioLights() {
@@ -49,10 +56,22 @@ export function CarStage3D({
   loading = false,
   preferExplicitBodyType = false,
   compact = false,
+  default2D = false,
+  marketOverride,
   className = "",
 }: CarStage3DProps) {
+  const { market: ctxMarket } = useMarket();
+  const market = marketOverride ?? ctxMarket;
   const reduced = useReducedMotion();
-  const [mode, setMode] = useState<StageMode>("studio");
+  const [mode, setMode] = useState<StageMode>(default2D ? "blueprint2d" : "blueprint2d");
+
+  // On desktop fine-pointer devices, upgrade default USA hero stage to 3D Studio unless default2D is requested
+  useEffect(() => {
+    if (default2D || reduced) return;
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px) and (pointer: fine)").matches) {
+      setMode("studio");
+    }
+  }, [default2D, reduced]);
 
   const archetype = resolveCarArchetype(vehicle, preferExplicitBodyType);
   const spec = ARCHETYPE_SPECS[archetype];
@@ -63,18 +82,31 @@ export function CarStage3D({
     : `${vehicle.make}-${vehicle.model}`;
 
   const isPhoto = mode === "photo";
+  const is2D = mode === "blueprint2d";
   const { data: photoData, loading: photoLoading } = useCarPhoto(
     { make: vehicle.make, model: vehicle.model, year },
     isPhoto
   );
 
   const stageHeightClass = compact
-    ? "h-[220px] w-full sm:h-[260px]"
-    : "h-[250px] w-full sm:h-[310px]";
+    ? "h-[215px] w-full sm:h-[250px]"
+    : "h-[235px] w-full sm:h-[295px]";
 
   return (
     <div className={`w-full ${className}`}>
-      {isPhoto ? (
+      {is2D ? (
+        <CarBlueprint2D
+          make={vehicle.make}
+          model={vehicle.model}
+          bodyType={vehicle.body_type}
+          year={year}
+          drive={vehicle.drive ?? vehicle.drivetrain}
+          steering={vehicle.steering}
+          needsRepair={Boolean(vehicle.needs_repair)}
+          market={market}
+          className="flex min-h-[205px] items-center justify-center sm:min-h-[250px]"
+        />
+      ) : isPhoto ? (
         <CarPhotoFrame
           make={vehicle.make}
           model={vehicle.model}
@@ -83,7 +115,7 @@ export function CarStage3D({
           loading={photoLoading}
           compact={compact}
           className={stageHeightClass}
-          onSwitchTo3D={() => setMode("studio")}
+          onSwitchTo3D={() => setMode("blueprint2d")}
         />
       ) : (
         <StudioCanvas
@@ -92,14 +124,22 @@ export function CarStage3D({
           fov={33}
           frameloop="always"
           ariaLabel={`Interactive 3D ${spec.shortLabel.toLowerCase()} blueprint for ${year} ${vehicle.make ?? ""} ${vehicle.model ?? ""}`}
-          fallback={<CarOutlineSvg className="w-full text-ink" />}
+          fallback={
+            <CarBlueprint2D
+              make={vehicle.make}
+              model={vehicle.model}
+              bodyType={vehicle.body_type}
+              year={year}
+              market={market}
+            />
+          }
         >
           {({ pointerRef, isTouch }) => (
             <>
               <StudioLights />
               <ProceduralCar3D
                 archetype={archetype}
-                mode={mode}
+                mode={mode === "xray" ? "xray" : "studio"}
                 mileageMiles={mileage}
                 year={year}
                 scanTriggerKey={scanTriggerKey}
@@ -123,7 +163,6 @@ export function CarStage3D({
         </StudioCanvas>
       )}
 
-      {/* Sleek inline mode pill + live Monroney telemetry caption */}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5">
         <div
           role="radiogroup"
@@ -145,7 +184,7 @@ export function CarStage3D({
               >
                 {active && (
                   <m.span
-                    layoutId={`car-stage-mode-${compact ? "est" : "hero"}`}
+                    layoutId={`car-stage-mode-${market}-${compact ? "est" : "hero"}`}
                     transition={
                       reduced
                         ? { duration: 0 }
@@ -167,7 +206,7 @@ export function CarStage3D({
             }`}
             aria-hidden="true"
           />
-          <span>{spec.label}</span>
+          <span>{spec.shortLabel}</span>
         </div>
       </div>
     </div>

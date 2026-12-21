@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { m, useReducedMotion } from "motion/react";
 import * as THREE from "three";
-import { formatNumber, formatUsd } from "@/lib/format";
+import { useMarket } from "@/lib/MarketContext";
+import { formatMoney, formatNumber } from "@/lib/format";
 import type { InsightsData } from "@/lib/types";
 import { StudioCanvas, type PointerRefState } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
@@ -157,6 +158,7 @@ export function MarketLandscape3D({
   makeMode,
   onMakeModeChange,
 }: MarketLandscape3DProps) {
+  const { market, isRussia } = useMarket();
   const reduced = useReducedMotion();
   const [view, setView] = useState<LandscapeView>("age");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -212,7 +214,7 @@ export function MarketLandscape3D({
             depth: 0.48,
             height: Math.max(0.08, (t.val / maxVal) * maxHeight),
             isMedianOrPrimary: t.primary,
-            label: `${row.label} mi`,
+            label: row.label.includes("km") || row.label.includes("mi") ? row.label : `${row.label} ${isRussia ? "km" : "mi"}`,
             sublabel: t.key,
             valueUsd: t.val,
             count: row.count,
@@ -246,7 +248,7 @@ export function MarketLandscape3D({
     }
 
     return out;
-  }, [data, view, makeMode]);
+  }, [data, view, makeMode, isRussia]);
 
   const activeCell =
     hoveredIdx !== null && hoveredIdx < cells.length
@@ -272,7 +274,7 @@ export function MarketLandscape3D({
             {(
               [
                 { id: "age", label: "Age × Price" },
-                { id: "mileage", label: "Mileage × Price" },
+                { id: "mileage", label: isRussia ? "Kilometers × Price" : "Mileage × Price" },
                 { id: "makes", label: "Top Makes" },
               ] as const
             ).map((tab) => {
@@ -365,14 +367,14 @@ export function MarketLandscape3D({
           <strong>{activeCell?.label ?? "—"}</strong>
           <span className="text-ink-muted">{activeCell?.sublabel ?? ""}</span>
           <span className="font-semibold text-accent-text">
-            {activeCell ? formatUsd(activeCell.valueUsd) : "—"}
+            {activeCell ? formatMoney(activeCell.valueUsd, market) : "—"}
           </span>
           <span className="text-ink-muted">
             ({activeCell ? `${formatNumber(activeCell.count)} listings` : "—"})
           </span>
         </div>
         <span className="text-[10px] uppercase tracking-[0.05em] text-ink-muted">
-          Demand-rendered · Hover bars to inspect · Forest green = median/leader
+          Demand-rendered · Hover bars to inspect · {isRussia ? "Siberian cobalt" : "Road-sign green"} = median/leader
         </span>
       </div>
     </section>

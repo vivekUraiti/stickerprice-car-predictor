@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { useMarket } from "@/lib/MarketContext";
+import { withMarketHref } from "@/lib/share";
 import { RouteProgressBar, ScrollSpecRule } from "@/components/motion";
+import { MarketSwitcher } from "./MarketSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -19,6 +22,7 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
+  const { market, isRussia } = useMarket();
   const reduced = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -37,30 +41,33 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <Link
-          href="/"
-          className="font-display inline-flex min-h-11 items-center gap-2.5 text-base font-black tracking-[-0.03em] text-ink sm:text-lg"
+          href={withMarketHref("/", market)}
+          className="font-display inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-black tracking-[-0.03em] text-ink sm:gap-2.5 sm:text-lg"
           onClick={() => setMenuOpen(false)}
         >
           <span
             aria-hidden="true"
             className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border-2 border-frame bg-accent text-xs font-black text-accent-ink"
           >
-            SP
+            {isRussia ? "ПТС" : "SP"}
           </span>
-          <span>STICKERPRICE</span>
+          <span className="hidden xs:inline sm:inline">STICKERPRICE</span>
+          <span className="font-mono-spec hidden rounded-[2px] border border-hairline bg-subtle px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-muted xl:inline-block">
+            {isRussia ? "RU · RUB" : "US · USD"}
+          </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
           {NAV_LINKS.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
                 key={link.href}
-                href={link.href}
+                href={withMarketHref(link.href, market)}
                 aria-current={active ? "page" : undefined}
-                className={`relative inline-flex min-h-11 items-center rounded-[2px] px-3 text-sm font-medium transition-colors ${
+                className={`relative inline-flex min-h-10 items-center rounded-[2px] px-2.5 text-sm font-medium transition-colors xl:px-3 ${
                   active ? "text-canvas" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -72,7 +79,7 @@ export function Header() {
                         ? { duration: 0 }
                         : { type: "spring", stiffness: 420, damping: 34 }
                     }
-                    className="absolute inset-x-0.5 inset-y-1.5 -z-10 rounded-[2px] bg-ink"
+                    className="absolute inset-x-0.5 inset-y-1 -z-10 rounded-[2px] bg-ink"
                   />
                 )}
                 <span>{link.label}</span>
@@ -81,7 +88,8 @@ export function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <MarketSwitcher layoutNamespace="navbar" />
           <ThemeToggle />
           <m.button
             type="button"
@@ -91,7 +99,7 @@ export function Header() {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[2px] border border-hairline bg-surface text-ink hover:border-frame md:hidden"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[2px] border border-hairline bg-surface text-ink hover:border-frame lg:hidden"
           >
             {menuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -112,7 +120,7 @@ export function Header() {
               exit={{ opacity: 0 }}
               transition={{ duration: reduced ? 0 : 0.18 }}
               onClick={() => setMenuOpen(false)}
-              className="fixed inset-x-0 bottom-0 top-16 z-30 bg-ink/40 md:hidden"
+              className="fixed inset-x-0 bottom-0 top-16 z-30 bg-ink/40 lg:hidden"
               aria-hidden="true"
             />
             <m.nav
@@ -127,12 +135,19 @@ export function Header() {
                   ? { duration: 0 }
                   : { type: "spring", stiffness: 380, damping: 32 }
               }
-              className="absolute inset-x-0 top-16 z-40 border-b-2 border-frame bg-surface px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-xl md:hidden"
+              className="absolute inset-x-0 top-16 z-40 border-b-2 border-frame bg-surface px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-xl lg:hidden"
             >
+              <div className="mb-3 flex items-center justify-between border-b border-hairline pb-3">
+                <span className="font-mono-spec text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Active Market
+                </span>
+                <MarketSwitcher layoutNamespace="drawer" />
+              </div>
+
               <ul className="divide-y divide-hairline">
                 <li>
                   <Link
-                    href="/"
+                    href={withMarketHref("/", market)}
                     aria-current={pathname === "/" ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                     className={`flex min-h-11 items-center justify-between py-2.5 text-base font-semibold ${
@@ -148,7 +163,7 @@ export function Header() {
                   return (
                     <li key={link.href}>
                       <Link
-                        href={link.href}
+                        href={withMarketHref(link.href, market)}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setMenuOpen(false)}
                         className={`flex min-h-11 items-center justify-between py-2.5 text-base font-semibold ${
@@ -167,11 +182,11 @@ export function Header() {
 
               <div className="mt-4 flex flex-col gap-2.5 border-t border-hairline pt-4">
                 <Link
-                  href="/estimate"
+                  href={withMarketHref("/estimate", market)}
                   onClick={() => setMenuOpen(false)}
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-accent px-4 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
                 >
-                  Estimate Now
+                  {isRussia ? "Open ПТС Estimator (₽)" : "Estimate Now ($)"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <ThemeToggle showLabel className="w-full" />

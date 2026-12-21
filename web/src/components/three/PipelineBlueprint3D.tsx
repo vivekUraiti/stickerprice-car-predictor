@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Edges } from "@react-three/drei";
 import * as THREE from "three";
-import { formatNumber, formatUsd } from "@/lib/format";
+import { useMarket } from "@/lib/MarketContext";
+import { formatMoney, formatNumber } from "@/lib/format";
 import type { InsightsData, MetricsData } from "@/lib/types";
 import { StudioCanvas, type PointerRefState } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
@@ -158,6 +159,7 @@ function PipelinePlates({
 }
 
 export function PipelineBlueprint3D({ insights, metrics }: PipelineBlueprint3DProps) {
+  const { market, isRussia } = useMarket();
   const [activeStage, setActiveStage] = useState(0);
   const scrollRef = useRef(0);
   const invalidateRef = useRef<(() => void) | null>(null);
@@ -165,29 +167,29 @@ export function PipelineBlueprint3D({ insights, metrics }: PipelineBlueprint3DPr
   const stages = [
     {
       num: "01",
-      title: "Cars.com Data",
+      title: isRussia ? "Drom.ru Data" : "Cars.com Data",
       stat: insights
         ? `${formatNumber(insights.data_quality.raw_rows)} → ${formatNumber(insights.data_quality.clean_rows)}`
         : "1.6M raw listings",
-      detail: "Used-only filter, valid price/year/mileage bounds, 17-char VIN check & deduplication.",
+      detail: isRussia ? "₽50k–₽50M filter, year >= 1980, advert date check, URL + duplicate-car deduplication." : "Used-only filter, valid price/year/mileage bounds, 17-char VIN check & deduplication.",
     },
     {
       num: "02",
       title: "Leakage-Safe Prep",
       stat: `${metrics?.features.length ?? 17} shared features`,
-      detail: "Fixed CAR_YEAR = 2026, median numeric imputation, and train-only TargetEncoder.",
+      detail: isRussia ? "Age at advert date (2025-06-01 benchmark), median numeric imputer, and TargetEncoder." : "Fixed CAR_YEAR = 2026, median numeric imputation, and train-only TargetEncoder.",
     },
     {
       num: "03",
       title: "LightGBM Model",
       stat: metrics
-        ? `R² ${metrics.test_scores.R2.toFixed(4)} · MAE ${formatUsd(metrics.test_scores.MAE)}`
+        ? `R² ${metrics.test_scores.R2.toFixed(4)} · MAE ${formatMoney(metrics.test_scores.MAE, market)}`
         : "log1p / expm1 target",
       detail: "Gradient-boosted trees trained on log-transformed advertised prices (seed 42).",
     },
     {
       num: "04",
-      title: "Monroney Band",
+      title: isRussia ? "ПТС Caliper" : "Monroney Band",
       stat: insights
         ? `${insights.typical_range_percentiles.coverage_pct}% empirical range`
         : "P15–P85 error bands",

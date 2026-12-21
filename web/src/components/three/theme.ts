@@ -2,6 +2,7 @@
 
 import { useTheme } from "next-themes";
 import * as THREE from "three";
+import { useMarket } from "@/lib/MarketContext";
 
 export interface ThreeThemeTokens {
   isDark: boolean;
@@ -24,7 +25,7 @@ export interface ThreeThemeTokens {
   rimIntensity: number;
 }
 
-const LIGHT_THEME: ThreeThemeTokens = {
+const US_LIGHT: ThreeThemeTokens = {
   isDark: false,
   clay: "#FFFFFF",
   claySecondary: "#E7ECEF",
@@ -45,7 +46,7 @@ const LIGHT_THEME: ThreeThemeTokens = {
   rimIntensity: 0.45,
 };
 
-const DARK_THEME: ThreeThemeTokens = {
+const US_DARK: ThreeThemeTokens = {
   isDark: true,
   clay: "#2A323B",
   claySecondary: "#1D232A",
@@ -66,17 +67,58 @@ const DARK_THEME: ThreeThemeTokens = {
   rimIntensity: 0.65,
 };
 
+const RU_LIGHT: ThreeThemeTokens = {
+  isDark: false,
+  clay: "#FCFBF8",
+  claySecondary: "#E6E3DA",
+  wheelTire: "#ECEAE3",
+  wheelRim: "#D6D9DF",
+  edgeInk: "#14171C",
+  edgeMuted: "#606978",
+  accent: "#1D4ED8",
+  signal: "#D97706",
+  danger: "#C8331F",
+  gridPrimary: "#8B93A1",
+  gridSecondary: "#D6D9DF",
+  shadowColor: "#14171C",
+  shadowOpacity: 0.15,
+  ambientIntensity: 0.86,
+  keyIntensity: 1.15,
+  fillIntensity: 0.55,
+  rimIntensity: 0.45,
+};
+
+const RU_DARK: ThreeThemeTokens = {
+  isDark: true,
+  clay: "#1E2634",
+  claySecondary: "#141A24",
+  wheelTire: "#18202C",
+  wheelRim: "#2C384B",
+  edgeInk: "#EEF2F8",
+  edgeMuted: "#7A889E",
+  accent: "#60A5FA",
+  signal: "#D97706",
+  danger: "#F26B5B",
+  gridPrimary: "#3D4B63",
+  gridSecondary: "#202836",
+  shadowColor: "#04060A",
+  shadowOpacity: 0.48,
+  ambientIntensity: 0.72,
+  keyIntensity: 1.2,
+  fillIntensity: 0.65,
+  rimIntensity: 0.65,
+};
+
 export function useThreeTheme(): ThreeThemeTokens {
   const { resolvedTheme } = useTheme();
-  return resolvedTheme === "dark" ? DARK_THEME : LIGHT_THEME;
+  const { isRussia } = useMarket();
+  const isDark = resolvedTheme === "dark";
+  if (isRussia) return isDark ? RU_DARK : RU_LIGHT;
+  return isDark ? US_DARK : US_LIGHT;
 }
 
 let cachedShadowTex: THREE.CanvasTexture | null = null;
 
-/**
- * Shared singleton soft radial shadow texture (zero per-frame shadow FBO cost).
- * Marked userData.shared so CanvasDisposer never disposes it across route changes.
- */
 export function getSoftShadowTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   if (cachedShadowTex) return cachedShadowTex;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Copy, Info, SlidersHorizontal } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { formatNumber, formatUsd } from "@/lib/format";
-import { buildShareUrl } from "@/lib/share";
+import { buildAbsoluteShareUrl, buildShareUrl } from "@/lib/share";
 import type { PredictRequest, PredictResponse } from "@/lib/types";
 import { OdometerPrice } from "./OdometerPrice";
 import { RangeBar } from "./RangeBar";
@@ -40,7 +40,7 @@ export function WindowSticker({
       .join(" ") || "Select a vehicle";
 
   const handleCopyShare = async () => {
-    const url = buildShareUrl("/estimate", vehicle);
+    const url = buildAbsoluteShareUrl("/estimate", vehicle);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);

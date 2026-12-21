@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { MultiStepEstimator } from "@/components/forms/MultiStepEstimator";
+import { EstimateMarketRouter } from "@/components/forms/EstimateMarketRouter";
 
 export const metadata: Metadata = {
   title: "Estimate a Used Car",
   description:
-    "Step-by-step used car advertised price estimator with optional MSRP, VIN, and ZIP details.",
+    "Dual-market used car advertised price estimator: USA Monroney Window Sticker ($ USD, miles) and Russia ПТС Technical Spec Passport (₽ RUB, km).",
 };
 
 export default function EstimatePage() {
@@ -17,7 +17,7 @@ export default function EstimatePage() {
         </div>
       }
     >
-      <MultiStepEstimator />
+      <EstimateMarketRouter />
     </Suspense>
   );
 }

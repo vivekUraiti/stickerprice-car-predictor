@@ -6,8 +6,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Edges } from "@react-three/drei";
 import { m, useReducedMotion } from "motion/react";
 import * as THREE from "three";
-import { formatUsd } from "@/lib/format";
-import type { InsightsData, MetricsData } from "@/lib/types";
+import { useMarket } from "@/lib/MarketContext";
+import { formatMoney } from "@/lib/format";
+import type { InsightsData, LeaderboardRow, MetricsData } from "@/lib/types";
 import { StudioCanvas, type PointerRefState } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
 
@@ -21,14 +22,16 @@ interface ModelBenchmark3DProps {
 }
 
 function BenchmarkScene({
-  metrics,
+  scoredRows,
+  targetR2,
   insights,
   metric,
   activeModel,
   onHoverModel,
   pointerRef,
 }: {
-  metrics: MetricsData;
+  scoredRows: Array<LeaderboardRow & { MAE: number; RMSE: number; R2: number }>;
+  targetR2: number;
   insights: InsightsData;
   metric: BenchmarkMetric;
   activeModel: string | null;
@@ -50,28 +53,30 @@ function BenchmarkScene({
         x: (idx / Math.max(1, bands.length - 1) - 0.5) * 5.2,
         lowH: Math.max(0.12, (Math.abs(b.p15) / maxSpan) * 1.15),
         highH: Math.max(0.12, (b.p85 / maxSpan) * 1.15),
-        isWinner: idx === 2, // largest cohort ($20k-$35k)
+        isWinner: idx === 2,
         band: b,
       }));
     }
 
-    const lb = metrics.leaderboard;
     const maxVal =
       metric === "R2"
         ? 1.0
-        : Math.max(...lb.map((r) => (metric === "MAE" ? r.MAE : r.RMSE)), 1);
-    return lb.map((row, idx) => {
+        : Math.max(...scoredRows.map((r) => (metric === "MAE" ? r.MAE : r.RMSE)), 1);
+    return scoredRows.map((row, idx) => {
       const raw = metric === "R2" ? Math.max(0.05, row.R2) : metric === "MAE" ? row.MAE : row.RMSE;
       const h = Math.max(0.1, (raw / maxVal) * 2.15);
       return {
         key: row.model,
-        x: (idx / Math.max(1, lb.length - 1) - 0.5) * 5.6,
+        x:
+          scoredRows.length === 1
+            ? 0
+            : (idx / Math.max(1, scoredRows.length - 1) - 0.5) * 5.6,
         h,
         isWinner: row.is_winner,
         row,
       };
     });
-  }, [metrics, insights, metric]);
+  }, [scoredRows, insights, metric]);
 
   useEffect(() => {
     invalidate();
@@ -118,7 +123,7 @@ function BenchmarkScene({
     if (more) invalidate();
   });
 
-  const targetR2Height = metrics.target_r2 * 2.15 + 0.02;
+  const targetR2Height = targetR2 * 2.15 + 0.02;
 
   return (
     <group ref={groupRef} rotation={[0.04, -0.2, 0]}>
@@ -133,7 +138,6 @@ function BenchmarkScene({
 
       {metric !== "BAND" ? (
         <>
-          {/* Amber R² = 0.90 target datum plane */}
           {metric === "R2" && (
             <mesh position={[0, targetR2Height, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[6.4, 1.5]} />
@@ -146,15 +150,10 @@ function BenchmarkScene({
               />
             </mesh>
           )}
-
           {items.map((it, idx) => {
             if (!("h" in it)) return null;
             const isActive = activeModel === it.key;
-            const fill = isActive
-              ? theme.signal
-              : it.isWinner
-                ? theme.accent
-                : theme.clay;
+            const fill = isActive ? theme.signal : it.isWinner ? theme.accent : theme.clay;
             return (
               <mesh
                 key={it.key}
@@ -182,7 +181,6 @@ function BenchmarkScene({
         </>
       ) : (
         <>
-          {/* Zero residual datum plane */}
           <mesh position={[0, 1.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[6.4, 1.6]} />
             <meshBasicMaterial
@@ -193,7 +191,6 @@ function BenchmarkScene({
               depthWrite={false}
             />
           </mesh>
-
           {items.map((it, idx) => {
             if (!("highH" in it)) return null;
             const total = it.lowH + it.highH;
@@ -226,7 +223,6 @@ function BenchmarkScene({
                   />
                   <Edges threshold={20} color={theme.edgeInk} />
                 </mesh>
-                {/* Thin datum tick connecting prism to floor */}
                 <mesh position={[0, 0.56, 0]}>
                   <boxGeometry args={[0.025, 1.12, 0.025]} />
                   <meshBasicMaterial color={theme.gridPrimary} transparent opacity={0.5} />
@@ -246,18 +242,48 @@ export function ModelBenchmark3D({
   activeModel,
   onHoverModel,
 }: ModelBenchmark3DProps) {
+  const { market } = useMarket();
   const reduced = useReducedMotion();
-  const [metric, setMetric] = useState<BenchmarkMetric>("R2");
+
+  const scoredRows = useMemo(
+    () =>
+      metrics.leaderboard.filter(
+        (r): r is LeaderboardRow & { MAE: number; RMSE: number; R2: number } =>
+          typeof r.R2 === "number" && typeof r.MAE === "number" && typeof r.RMSE === "number"
+      ),
+    [metrics.leaderboard]
+  );
+
+  const hasFullLeaderboard = scoredRows.length > 1;
+  const [metric, setMetric] = useState<BenchmarkMetric>(
+    hasFullLeaderboard ? "R2" : "BAND"
+  );
+
+  useEffect(() => {
+    setMetric(hasFullLeaderboard ? "R2" : "BAND");
+  }, [hasFullLeaderboard, market]);
 
   const activeLeaderboardRow =
-    metrics.leaderboard.find((r) => r.model === activeModel) ??
-    metrics.leaderboard.find((r) => r.is_winner) ??
-    metrics.leaderboard[0];
+    scoredRows.find((r) => r.model === activeModel) ??
+    scoredRows.find((r) => r.is_winner) ??
+    scoredRows[0];
 
   const activeBand =
     insights.error_bands.find((b) => b.band === activeModel) ??
     insights.error_bands[2] ??
     insights.error_bands[0];
+
+  const tabs: Array<{ id: BenchmarkMetric; label: string }> = hasFullLeaderboard
+    ? [
+        { id: "R2", label: "Val R²" },
+        { id: "MAE", label: "Val MAE" },
+        { id: "RMSE", label: "Val RMSE" },
+        { id: "BAND", label: "70% Band" },
+      ]
+    : [
+        { id: "BAND", label: "70% Error Calipers" },
+        { id: "R2", label: "Test R² vs 0.90" },
+      ];
 
   return (
     <section className="mt-8 rounded-[2px] border-2 border-frame bg-surface p-4 sm:p-5">
@@ -266,20 +292,13 @@ export function ModelBenchmark3D({
           <div className="sticker-label">3D Model Benchmark &amp; 70% Caliper Prisms</div>
           <h2 className="font-display mt-0.5 text-lg font-extrabold text-ink sm:text-xl">
             {metric === "BAND"
-              ? "Empirical P15–P85 residual caliper by price band"
-              : `${metrics.leaderboard.length} evaluated models — ${metric === "R2" ? "Validation R² (amber = 0.90 target)" : `Validation ${metric} (lower is better)`}`}
+              ? `Empirical P15–P85 residual caliper by ${market === "ru" ? "RUB" : "USD"} price band`
+              : `${scoredRows.length} persisted benchmark(s) — ${metric === "R2" ? "R² vs 0.90 target" : `${metric} (lower is better)`}`}
           </h2>
         </div>
 
         <div className="inline-flex flex-wrap rounded-[2px] border border-hairline bg-subtle p-0.5 text-[11px]">
-          {(
-            [
-              { id: "R2", label: "Val R²" },
-              { id: "MAE", label: "Val MAE" },
-              { id: "RMSE", label: "Val RMSE" },
-              { id: "BAND", label: "70% Band" },
-            ] as const
-          ).map((tab) => {
+          {tabs.map((tab) => {
             const active = metric === tab.id;
             return (
               <button
@@ -295,7 +314,7 @@ export function ModelBenchmark3D({
               >
                 {active && (
                   <m.span
-                    layoutId="model-3d-metric"
+                    layoutId={`model-3d-metric-${market}`}
                     transition={
                       reduced
                         ? { duration: 0 }
@@ -312,20 +331,16 @@ export function ModelBenchmark3D({
       </div>
 
       <StudioCanvas
-        className="mt-2 h-[230px] w-full sm:h-[265px]"
+        className="mt-2 h-[225px] w-full sm:h-[260px]"
         cameraPosition={[0.4, 2.75, 7.2]}
         fov={33}
         frameloop="demand"
         ariaLabel="3D model benchmark columns and error caliper prisms"
-        fallback={
-          <div className="flex h-full items-center justify-center rounded-[2px] border border-dashed border-hairline bg-subtle/40 font-mono-spec text-xs text-ink-muted">
-            Winner: {metrics.winner} · Val R² = {activeLeaderboardRow?.R2.toFixed(4)}
-          </div>
-        }
       >
         {({ pointerRef }) => (
           <BenchmarkScene
-            metrics={metrics}
+            scoredRows={scoredRows}
+            targetR2={metrics.target_r2}
             insights={insights}
             metric={metric}
             activeModel={activeModel}
@@ -341,21 +356,23 @@ export function ModelBenchmark3D({
             <span className="inline-block h-2.5 w-2.5 rounded-[1px] bg-accent" aria-hidden="true" />
             <strong>{activeLeaderboardRow.model}</strong>
             <span>R² {activeLeaderboardRow.R2.toFixed(4)}</span>
-            <span>MAE {formatUsd(activeLeaderboardRow.MAE)}</span>
-            <span>RMSE {formatUsd(activeLeaderboardRow.RMSE)}</span>
+            <span>MAE {formatMoney(activeLeaderboardRow.MAE, market)}</span>
+            <span>RMSE {formatMoney(activeLeaderboardRow.RMSE, market)}</span>
           </div>
         ) : activeBand ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink">
             <span className="inline-block h-2.5 w-2.5 rounded-[1px] bg-accent" aria-hidden="true" />
             <strong>{activeBand.band}</strong>
-            <span className="text-danger">{formatUsd(activeBand.p15)}</span>
+            <span className="text-danger">{formatMoney(activeBand.p15, market)}</span>
             <span>to</span>
-            <span className="text-accent-text">+{formatUsd(activeBand.p85)}</span>
-            <span className="text-ink-muted">(MAE {formatUsd(activeBand.mae)})</span>
+            <span className="text-accent-text">+{formatMoney(activeBand.p85, market)}</span>
+            <span className="text-ink-muted">
+              (MAE {formatMoney(activeBand.mae, market)})
+            </span>
           </div>
         ) : null}
         <span className="text-[10px] uppercase tracking-[0.05em] text-ink-muted">
-          Hover table rows or 3D columns to spotlight
+          Hover prisms to inspect residual bounds
         </span>
       </div>
     </section>

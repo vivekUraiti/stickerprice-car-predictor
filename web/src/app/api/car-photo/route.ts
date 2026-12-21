@@ -67,14 +67,36 @@ function stripHtml(raw: string | undefined): string {
     .trim();
 }
 
+const RU_MODEL_ALIASES: Array<[RegExp, string]> = [
+  [/лада\s*веста/gi, "Lada Vesta"],
+  [/лада\s*гранта/gi, "Lada Granta"],
+  [/лада\s*ларгус/gi, "Lada Largus"],
+  [/лада\s*калина/gi, "Lada Kalina"],
+  [/лада\s*приора/gi, "Lada Priora"],
+  [/лада\s*4x4|нива/gi, "Lada Niva"],
+  [/лада/gi, "Lada"],
+  [/аурус\s*сенат/gi, "Aurus Senat"],
+  [/аурус/gi, "Aurus"],
+  [/\(ваз\)/gi, ""],
+  [/\(lixiang\)/gi, ""],
+];
+
+function normalizeForPhotoSearch(raw: string): string {
+  let out = raw;
+  for (const [re, rep] of RU_MODEL_ALIASES) {
+    out = out.replace(re, rep);
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
 function compactNorm(input: string): string {
-  return input.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return input.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
 function tokenize(input: string): string[] {
   return input
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter((t) => t.length >= 2);
 }
 
@@ -338,8 +360,13 @@ async function searchWikipediaFallback(
 
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
-  const make = (params.get("make") ?? "").trim().slice(0, 60);
-  const model = (params.get("model") ?? "").trim().slice(0, 80);
+  const rawMake = normalizeForPhotoSearch((params.get("make") ?? "").trim().slice(0, 60));
+  let rawModel = normalizeForPhotoSearch((params.get("model") ?? "").trim().slice(0, 80));
+  if (rawMake && rawModel.toLowerCase().startsWith(rawMake.toLowerCase() + " ")) {
+    rawModel = rawModel.slice(rawMake.length).trim();
+  }
+  const make = rawMake;
+  const model = rawModel;
   const yearRaw = (params.get("year") ?? "").trim();
   const year = /^\d{4}$/.test(yearRaw) ? yearRaw : "";
 

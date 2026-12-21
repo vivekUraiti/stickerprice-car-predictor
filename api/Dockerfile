@@ -16,7 +16,11 @@ RUN pip install --no-cache-dir -r /app/api/requirements.txt
 
 COPY ml/__init__.py /app/ml/__init__.py
 COPY ml/features.py /app/ml/features.py
-COPY ml/artifacts /app/ml/artifacts
+COPY ml/us /app/ml/us
+COPY ml/ru/__init__.py /app/ml/ru/__init__.py
+COPY ml/ru/features.py /app/ml/ru/features.py
+COPY ml/ru/*.json /app/ml/ru/
+COPY ml/ru/model_ru.joblib /app/ml/ru/model_ru.joblib
 COPY api/__init__.py /app/api/__init__.py
 COPY api/main.py /app/api/main.py
 COPY api/app /app/api/app

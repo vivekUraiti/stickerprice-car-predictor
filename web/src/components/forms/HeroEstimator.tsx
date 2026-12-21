@@ -12,6 +12,7 @@ import type { OptionsData, PredictRequest, PredictResponse } from "@/lib/types";
 import { DependentCombobox } from "@/components/forms/DependentCombobox";
 import { CarOutlineSvg } from "@/components/sticker/CarOutlineSvg";
 import { OdometerPrice } from "@/components/sticker/OdometerPrice";
+import { MobilePriceDock } from "@/components/layout/MobilePriceDock";
 import { WindowSticker } from "@/components/sticker/WindowSticker";
 import {
   KineticHeadline,
@@ -141,6 +142,7 @@ export function HeroEstimator() {
 
           {/* Mobile compact live readout so phone users see the price immediately */}
           <div
+            id="us-hero-price-strip"
             aria-live="polite"
             className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border-2 border-frame bg-surface px-4 py-3 lg:hidden"
           >
@@ -176,6 +178,7 @@ export function HeroEstimator() {
           {/* Immediately interactive mini estimator */}
           <RevealUp mountImmediate delay={0.28}>
           <form
+            id="us-hero-form"
             onSubmit={handleSubmit}
             className="rounded-[2px] border border-frame bg-surface p-4 sm:p-5"
           >
@@ -336,6 +339,15 @@ export function HeroEstimator() {
           />
         </div>
       </div>
+      <MobilePriceDock
+        vehicleLabel={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
+        price={result?.estimated_price_usd ?? null}
+        low={result?.range_low_usd ?? null}
+        high={result?.range_high_usd ?? null}
+        loading={loading}
+        sentinelId="us-hero-price-strip"
+        formAnchorId="us-hero-form"
+      />
     </section>
   );
 }

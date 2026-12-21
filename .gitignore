@@ -4,6 +4,7 @@
 *.local.md
 notes/
 *copy.ipynb
+*.ipynb
 
 # Environment & secrets (keep .env.example tracked)
 .env
@@ -43,3 +44,7 @@ web/out/
 .vscode/
 .idea/
 *.log
+
+# Temporary dataset evaluation caches
+.hf_cache/
+.tmp_eval/

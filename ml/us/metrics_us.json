@@ -1,0 +1,173 @@
+{
+  "car_year": 2026,
+  "dataset_repo": "KTHESAT/usa-used-car-market-cars-com",
+  "dataset_license": "cc-by-4.0",
+  "model_source": "pre-trained (uploaded used_car_price_model.pkl)",
+  "final_model_class": "LGBMRegressor",
+  "final_model_params": {
+    "learning_rate": 0.05,
+    "max_depth": -1,
+    "min_child_samples": 20,
+    "n_estimators": 1000,
+    "num_leaves": 255
+  },
+  "winner": "LightGBM",
+  "target_r2": 0.9,
+  "target_reached": true,
+  "test_scores": {
+    "MAE": 2257.45,
+    "RMSE": 4361.26,
+    "R2": 0.96697
+  },
+  "best_validation_r2": 0.96372,
+  "leaderboard": [
+    {
+      "rank": 1,
+      "model": "LightGBM",
+      "MAE": 2377.38,
+      "RMSE": 4618.27,
+      "R2": 0.96305,
+      "fit_seconds": 29.09,
+      "is_winner": true
+    },
+    {
+      "rank": 2,
+      "model": "Hist Gradient Boosting",
+      "MAE": 2406.69,
+      "RMSE": 4684.96,
+      "R2": 0.96197,
+      "fit_seconds": 8.78,
+      "is_winner": false
+    },
+    {
+      "rank": 3,
+      "model": "XGBoost",
+      "MAE": 2389.16,
+      "RMSE": 4688.19,
+      "R2": 0.96192,
+      "fit_seconds": 3.86,
+      "is_winner": false
+    },
+    {
+      "rank": 4,
+      "model": "Random Forest",
+      "MAE": 2372.72,
+      "RMSE": 4697.87,
+      "R2": 0.96176,
+      "fit_seconds": 5.72,
+      "is_winner": false
+    },
+    {
+      "rank": 5,
+      "model": "Gradient Boosting",
+      "MAE": 2748.63,
+      "RMSE": 5156.81,
+      "R2": 0.95393,
+      "fit_seconds": 107.75,
+      "is_winner": false
+    },
+    {
+      "rank": 6,
+      "model": "Decision Tree",
+      "MAE": 2925.01,
+      "RMSE": 5499.41,
+      "R2": 0.9476,
+      "fit_seconds": 1.37,
+      "is_winner": false
+    },
+    {
+      "rank": 7,
+      "model": "Linear Regression",
+      "MAE": 3689.87,
+      "RMSE": 7023.87,
+      "R2": 0.91453,
+      "fit_seconds": 0.03,
+      "is_winner": false
+    },
+    {
+      "rank": 8,
+      "model": "Baseline",
+      "MAE": 15442.08,
+      "RMSE": 24519.87,
+      "R2": -0.04165,
+      "fit_seconds": 0.0,
+      "is_winner": false
+    }
+  ],
+  "tuning_attempts": [
+    {
+      "model": "LightGBM",
+      "params": {
+        "num_leaves": 63
+      },
+      "MAE": 2457.75,
+      "RMSE": 4738.61,
+      "R2": 0.9611,
+      "delta_r2": -0.00195,
+      "selected": false,
+      "fit_seconds": 14.94
+    },
+    {
+      "model": "LightGBM",
+      "params": {
+        "num_leaves": 255
+      },
+      "MAE": 2335.01,
+      "RMSE": 4585.77,
+      "R2": 0.96357,
+      "delta_r2": 0.00052,
+      "selected": true,
+      "fit_seconds": 56.44
+    },
+    {
+      "model": "LightGBM",
+      "params": {
+        "n_estimators": 2000
+      },
+      "MAE": 2333.71,
+      "RMSE": 4575.88,
+      "R2": 0.96372,
+      "delta_r2": 0.00068,
+      "selected": true,
+      "fit_seconds": 57.05
+    }
+  ],
+  "split": {
+    "train_rows": 584213,
+    "validation_rows": 125188,
+    "test_rows": 125189,
+    "compare_train_rows": 200000,
+    "final_train_rows": 300000,
+    "seed": 42
+  },
+  "model_file_size_bytes": 9617698,
+  "library_versions": {
+    "python": "3.12.16",
+    "scikit-learn": "1.6.1",
+    "lightgbm": "4.6.0",
+    "numpy": "2.2.3",
+    "pandas": "2.2.3",
+    "joblib": "1.4.2",
+    "xgboost": "2.1.4",
+    "pyarrow": "19.0.1"
+  },
+  "features": [
+    "year",
+    "vehicle_age",
+    "mileage_miles",
+    "miles_per_year",
+    "msrp_usd",
+    "msrp_missing",
+    "make",
+    "model",
+    "fuel",
+    "transmission",
+    "drivetrain",
+    "body_type",
+    "make_model",
+    "model_trim",
+    "model_year",
+    "vin_start",
+    "region"
+  ]
+}
