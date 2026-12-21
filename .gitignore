@@ -1,0 +1,45 @@
+# Prompts, scratch notes & duplicate notebooks
+*prompt*.md
+*Prompt*.md
+*.local.md
+notes/
+*copy.ipynb
+
+# Environment & secrets (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+web/.env
+web/.env.local
+web/.env.*.local
+!.env.example
+
+# Python, Jupyter & ML artifacts/datasets
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.parquet
+*.csv
+*.pkl
+*.joblib
+*.onnx
+*.bin
+*.h5
+ml/artifacts/model.joblib
+
+# Deployment staging (uploaded directly to Hugging Face Spaces)
+deploy/hf-space/
+
+# Node, Next.js & TypeScript caches
+web/node_modules/
+web/.next/
+web/out/
+*.tsbuildinfo
+
+# OS & IDEs
+.DS_Store
+.vscode/
+.idea/
+*.log

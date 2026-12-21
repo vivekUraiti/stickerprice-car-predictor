@@ -1,0 +1,1 @@
+"""StickerPrice FastAPI backend package."""

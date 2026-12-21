@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-secondary);
+  --color-hairline: var(--border-hairline);
+  --color-frame: var(--border-strong);
+  --color-accent: var(--accent-primary);
+  --color-accent-ink: var(--accent-primary-ink);
+  --color-accent-text: var(--accent-text);
+  --color-signal: var(--accent-signal);
+  --color-danger: var(--status-danger);
+  --color-focus: var(--focus-ring);
+
+  --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-sans: var(--font-ibm-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #fafbfc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f3f5;
+  --ink-primary: #1c2126;
+  --ink-secondary: #4b5560;
+  --border-hairline: #dde1e4;
+  --border-strong: #1c2126;
+  --accent-primary: #00664f;
+  --accent-primary-ink: #fafbfc;
+  --accent-text: #00664f;
+  --accent-signal: #f5c518;
+  --accent-signal-ink: #1c2126;
+  --status-danger: #c8331f;
+  --focus-ring: #00664f;
+  --chart-grid: #e3e7ea;
+  --chart-series-muted: #98a2ad;
+  --selection-bg: #f5c518;
+  --selection-ink: #1c2126;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #1c2126;
+  --bg-surface: #232930;
+  --bg-subtle: #161a1e;
+  --ink-primary: #fafbfc;
+  --ink-secondary: #a3adb8;
+  --border-hairline: #2f3740;
+  --border-strong: #8f9aa6;
+  --accent-primary: #00664f;
+  --accent-primary-ink: #fafbfc;
+  --accent-text: #34b896;
+  --accent-signal: #f5c518;
+  --accent-signal-ink: #1c2126;
+  --status-danger: #f26b5b;
+  --focus-ring: #f5c518;
+  --chart-grid: #2e363f;
+  --chart-series-muted: #6c7783;
+  --selection-bg: #f5c518;
+  --selection-ink: #1c2126;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-ibm-sans), "IBM Plex Sans", system-ui, sans-serif;
+  line-height: 1.625;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.font-display {
+  font-family: var(--font-archivo), "Archivo", system-ui, sans-serif;
+}
+
+.font-mono-spec {
+  font-family: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose-measure {
+  max-width: 65ch;
+}
+
+/* Printed Monroney window sticker surface */
+.sticker-frame {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+.sticker-rule {
+  border-color: var(--border-hairline);
+}
+
+.sticker-label {
+  font-family: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+/* Safe area helper for iOS home indicator */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Subtle horizontal scroll affordance on mobile tables */
+.table-scroll-fade {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--bg-surface) 24px, transparent) left / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--bg-surface) 24px, transparent) right / 36px 100% no-repeat local,
+    linear-gradient(to right, rgba(28, 33, 38, 0.10), transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(28, 33, 38, 0.10), transparent) right / 14px 100% no-repeat scroll;
+}
+
+.dark .table-scroll-fade {
+  background:
+    linear-gradient(to right, var(--bg-surface) 24px, transparent) left / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--bg-surface) 24px, transparent) right / 36px 100% no-repeat local,
+    linear-gradient(to right, rgba(0, 0, 0, 0.42), transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(0, 0, 0, 0.42), transparent) right / 14px 100% no-repeat scroll;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-subtle);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}
+
+/* Thumb-friendly editorial sliders (44px touch target) */
+input[type="range"].sticker-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: linear-gradient(var(--border-hairline), var(--border-hairline)) center / 100% 4px no-repeat;
+  cursor: pointer;
+  outline: none;
+  touch-action: pan-y;
+}
+
+input[type="range"].sticker-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-canvas);
+  box-shadow: 0 0 0 1.5px var(--border-strong);
+  border-radius: 2px;
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].sticker-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.08);
+}
+
+input[type="range"].sticker-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-canvas);
+  box-shadow: 0 0 0 1.5px var(--border-strong);
+  border-radius: 2px;
+  cursor: grab;
+}
+
+@media (min-width: 768px) {
+  input[type="range"].sticker-slider::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  input[type="range"].sticker-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+input[type="range"].sticker-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
