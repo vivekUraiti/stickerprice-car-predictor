@@ -7,11 +7,15 @@ import { Edges, OrbitControls } from "@react-three/drei";
 import { m, useReducedMotion } from "motion/react";
 import * as THREE from "three";
 import { formatNumber, formatUsd } from "@/lib/format";
+import { useCarPhoto } from "@/lib/carPhotoClient";
 import type { CurveResponse, PredictRequest } from "@/lib/types";
+import { CarPhotoFrame } from "@/components/sticker/CarPhotoFrame";
 import { ARCHETYPE_SPECS, resolveCarArchetype } from "@/components/three/archetypes";
 import { ProceduralCar3D, type CarVisualMode } from "@/components/three/ProceduralCar3D";
 import { StudioCanvas } from "@/components/three/StudioCanvas";
 import { useThreeTheme } from "@/components/three/theme";
+
+type WhatIfStageMode = CarVisualMode | "photo";
 
 interface WhatIfStage3DProps {
   vehicle: PredictRequest;
@@ -20,10 +24,11 @@ interface WhatIfStage3DProps {
   hoveredPoint: { x: number; price: number } | null;
 }
 
-const SCRUB_MODES: Array<{ id: CarVisualMode; label: string }> = [
+const SCRUB_MODES: Array<{ id: WhatIfStageMode; label: string }> = [
   { id: "scan", label: "4D Age Scrub" },
   { id: "studio", label: "3D Studio" },
-  { id: "xray", label: "Blueprint X-Ray" },
+  { id: "xray", label: "Blueprint" },
+  { id: "photo", label: "Real Photo" },
 ];
 
 function PriceElevationRail({
@@ -147,7 +152,7 @@ function StudioLights() {
 
 export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStage3DProps) {
   const reduced = useReducedMotion();
-  const [mode, setMode] = useState<CarVisualMode>("scan");
+  const [mode, setMode] = useState<WhatIfStageMode>("scan");
 
   const archetype = resolveCarArchetype(vehicle, false);
   const spec = ARCHETYPE_SPECS[archetype];
@@ -159,9 +164,17 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
   const activePrice = hoveredPoint?.price ?? curve?.base_price_usd ?? null;
   const activeX = vary === "mileage" ? activeMileage : activeYear;
 
+  const isPhoto = mode === "photo";
+  const { data: photoData, loading: photoLoading } = useCarPhoto(
+    { make: vehicle.make, model: vehicle.model, year: activeYear },
+    isPhoto
+  );
+
   // Map vehicle year (1995–2026) into clay↔wireframe scan ratio when in 4D Age Scrub mode
   const ageRatio = THREE.MathUtils.clamp((activeYear - 1995) / (2026 - 1995), 0.12, 0.96);
   const scanRatioOverride = mode === "scan" ? ageRatio : null;
+
+  const stageHeightClass = "h-[225px] w-full sm:h-[260px]";
 
   return (
     <div className="mt-6 rounded-[2px] border border-frame bg-surface p-3 sm:p-4">
@@ -179,57 +192,69 @@ export function WhatIfStage3D({ vehicle, curve, vary, hoveredPoint }: WhatIfStag
         </div>
       </div>
 
-      <StudioCanvas
-        className="h-[225px] w-full sm:h-[260px]"
-        cameraPosition={[4.8, 2.35, 5.4]}
-        fov={33}
-        frameloop="always"
-        ariaLabel={`4D depreciation elevation stage for ${activeYear} ${vehicle.make} ${vehicle.model}`}
-        fallback={
-          <div className="flex h-full items-center justify-center rounded-[2px] border border-dashed border-hairline bg-subtle/50 px-4 text-center font-mono-spec text-xs text-ink-muted">
-            {activeYear} {vehicle.make} {vehicle.model} · {formatNumber(activeMileage)} mi
-            {activePrice !== null ? ` · ${formatUsd(activePrice)}` : ""}
-          </div>
-        }
-      >
-        {({ pointerRef, isTouch }) => (
-          <>
-            <StudioLights />
-            <ProceduralCar3D
-              archetype={archetype}
-              mode={mode}
-              mileageMiles={activeMileage}
-              year={activeYear}
-              scanRatioOverride={scanRatioOverride}
-              pointerRef={pointerRef}
-              interactiveTilt
-              showGrid
-            />
-            <PriceElevationRail
-              curve={curve}
-              activeX={activeX}
-              activePrice={activePrice}
-            />
-            {!isTouch && (
-              <OrbitControls
-                enableZoom={false}
-                enablePan={false}
-                enableDamping
-                dampingFactor={0.08}
-                minPolarAngle={Math.PI * 0.24}
-                maxPolarAngle={Math.PI * 0.46}
-                target={[0, 0.65, 0.25]}
+      {isPhoto ? (
+        <CarPhotoFrame
+          make={vehicle.make}
+          model={vehicle.model}
+          year={activeYear}
+          photo={photoData}
+          loading={photoLoading}
+          className={stageHeightClass}
+          onSwitchTo3D={() => setMode("studio")}
+        />
+      ) : (
+        <StudioCanvas
+          className={stageHeightClass}
+          cameraPosition={[4.8, 2.35, 5.4]}
+          fov={33}
+          frameloop="always"
+          ariaLabel={`4D depreciation elevation stage for ${activeYear} ${vehicle.make} ${vehicle.model}`}
+          fallback={
+            <div className="flex h-full items-center justify-center rounded-[2px] border border-dashed border-hairline bg-subtle/50 px-4 text-center font-mono-spec text-xs text-ink-muted">
+              {activeYear} {vehicle.make} {vehicle.model} · {formatNumber(activeMileage)} mi
+              {activePrice !== null ? ` · ${formatUsd(activePrice)}` : ""}
+            </div>
+          }
+        >
+          {({ pointerRef, isTouch }) => (
+            <>
+              <StudioLights />
+              <ProceduralCar3D
+                archetype={archetype}
+                mode={mode}
+                mileageMiles={activeMileage}
+                year={activeYear}
+                scanRatioOverride={scanRatioOverride}
+                pointerRef={pointerRef}
+                interactiveTilt
+                showGrid
               />
-            )}
-          </>
-        )}
-      </StudioCanvas>
+              <PriceElevationRail
+                curve={curve}
+                activeX={activeX}
+                activePrice={activePrice}
+              />
+              {!isTouch && (
+                <OrbitControls
+                  enableZoom={false}
+                  enablePan={false}
+                  enableDamping
+                  dampingFactor={0.08}
+                  minPolarAngle={Math.PI * 0.24}
+                  maxPolarAngle={Math.PI * 0.46}
+                  target={[0, 0.65, 0.25]}
+                />
+              )}
+            </>
+          )}
+        </StudioCanvas>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5">
         <div
           role="radiogroup"
-          aria-label="What-If 3D stage mode"
-          className="inline-flex rounded-[2px] border border-hairline bg-subtle p-0.5"
+          aria-label="What-If stage mode"
+          className="inline-flex flex-wrap rounded-[2px] border border-hairline bg-subtle p-0.5"
         >
           {SCRUB_MODES.map((mItem) => {
             const active = mode === mItem.id;

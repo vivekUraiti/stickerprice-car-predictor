@@ -36,23 +36,24 @@ function buildBodyWithArches(
   frontAxleX: number,
   rearAxleX: number,
   wheelRadius: number,
-  width: number
+  width: number,
+  rearOverhang = 0.56,
+  frontOverhang = 0.44
 ): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   const archR = wheelRadius + 0.055;
   const frontStart = frontAxleX - archR;
   const frontEnd = frontAxleX + archR;
   const rearStart = rearAxleX - archR;
-  const rearEnd = rearAxleX + archR;
   const sillY = wheelRadius - 0.09;
 
   // Start rear lower corner, carve rear wheel arch, sill, front wheel arch, then trace upper profile
-  shape.moveTo(rearStart - 0.56, sillY + 0.05);
+  shape.moveTo(rearStart - rearOverhang, sillY + 0.05);
   shape.lineTo(rearStart, sillY);
   shape.absarc(rearAxleX, wheelRadius, archR, Math.PI, 0, true);
   shape.lineTo(frontStart, sillY);
   shape.absarc(frontAxleX, wheelRadius, archR, Math.PI, 0, true);
-  shape.lineTo(frontEnd + 0.44, sillY + 0.03);
+  shape.lineTo(frontEnd + frontOverhang, sillY + 0.03);
 
   pointsFn(shape);
   shape.closePath();
@@ -101,48 +102,136 @@ function getArchetypeGeometries(archetype: CarArchetype): ArchetypeGeometries {
   const spec = ARCHETYPE_SPECS[archetype];
   let result: ArchetypeGeometries;
 
-  if (archetype === "suv") {
+  if (archetype === "hatchback") {
     const bodyGeo = buildBodyWithArches(
       (s) => {
-        s.quadraticCurveTo(2.26, 0.42, 2.24, 0.86);
-        s.quadraticCurveTo(2.14, 1.04, 1.72, 1.07);
-        s.lineTo(1.12, 1.1);
-        s.quadraticCurveTo(0.84, 1.58, 0.56, 1.62);
-        s.lineTo(-1.54, 1.64);
-        s.quadraticCurveTo(-1.92, 1.56, -2.08, 1.08);
-        s.lineTo(-2.14, 0.56);
-        s.quadraticCurveTo(-2.14, 0.36, -1.96, 0.34);
+        s.quadraticCurveTo(2.04, 0.36, 2.0, 0.72);
+        s.quadraticCurveTo(1.88, 0.89, 1.44, 0.93);
+        s.lineTo(0.88, 0.97);
+        s.quadraticCurveTo(0.46, 1.38, 0.08, 1.41);
+        s.lineTo(-1.12, 1.42);
+        s.lineTo(-1.32, 1.45); // subtle hatch spoiler lip
+        s.quadraticCurveTo(-1.46, 1.42, -1.78, 1.0);
+        s.quadraticCurveTo(-1.95, 0.84, -1.97, 0.56);
+        s.lineTo(-1.95, 0.34);
       },
       spec.frontAxleX,
       spec.rearAxleX,
       spec.wheelRadius,
-      spec.width
+      spec.width,
+      0.34,
+      0.38
     );
     const glassGeo = buildGlassExtrude((s) => {
-      s.moveTo(1.06, 1.06);
-      s.lineTo(0.56, 1.52);
-      s.lineTo(-1.48, 1.54);
-      s.quadraticCurveTo(-1.74, 1.5, -1.88, 1.06);
+      s.moveTo(0.8, 0.94);
+      s.quadraticCurveTo(0.42, 1.31, 0.06, 1.33);
+      s.lineTo(-1.14, 1.33);
+      s.quadraticCurveTo(-1.42, 1.29, -1.66, 0.96);
     }, spec.width + 0.04);
-    const roofRailGeo = new THREE.BoxGeometry(1.78, 0.055, 0.06);
+    result = {
+      bodyGeo,
+      glassGeo,
+      shoulderPoints: [
+        new THREE.Vector3(-1.88, 0.82, spec.width / 2 + 0.012),
+        new THREE.Vector3(1.9, 0.74, spec.width / 2 + 0.012),
+      ],
+      mirrorOffset: [0.6, 0.98, spec.width / 2 + 0.1],
+      headlightPos: [1.96, 0.69, 0],
+      headlightSize: [0.1, 0.1, spec.width * 0.78],
+      taillightPos: [-1.95, 0.84, 0],
+      taillightSize: [0.09, 0.11, spec.width * 0.84],
+      skeletonCenter: [-0.04, 0.5, 0],
+      skeletonSize: [2.85, 0.3, spec.width * 0.62],
+    };
+  } else if (archetype === "crossover") {
+    const bodyGeo = buildBodyWithArches(
+      (s) => {
+        s.quadraticCurveTo(2.2, 0.4, 2.17, 0.8);
+        s.quadraticCurveTo(2.05, 0.97, 1.62, 1.0);
+        s.lineTo(1.04, 1.04);
+        s.quadraticCurveTo(0.68, 1.49, 0.34, 1.54);
+        s.lineTo(-1.18, 1.54);
+        s.quadraticCurveTo(-1.66, 1.48, -1.96, 1.04);
+        s.quadraticCurveTo(-2.14, 0.88, -2.18, 0.58);
+        s.quadraticCurveTo(-2.18, 0.36, -2.02, 0.33);
+      },
+      spec.frontAxleX,
+      spec.rearAxleX,
+      spec.wheelRadius,
+      spec.width,
+      0.46,
+      0.44
+    );
+    const glassGeo = buildGlassExtrude((s) => {
+      s.moveTo(0.96, 1.01);
+      s.quadraticCurveTo(0.62, 1.42, 0.32, 1.45);
+      s.lineTo(-1.14, 1.45);
+      s.quadraticCurveTo(-1.54, 1.4, -1.78, 1.02);
+    }, spec.width + 0.04);
+    const roofRailGeo = new THREE.BoxGeometry(1.42, 0.036, 0.05);
     roofRailGeo.userData = { shared: true };
     result = {
       bodyGeo,
       glassGeo,
       shoulderPoints: [
-        new THREE.Vector3(-2.06, 0.94, spec.width / 2 + 0.012),
-        new THREE.Vector3(2.12, 0.92, spec.width / 2 + 0.012),
+        new THREE.Vector3(-2.06, 0.9, spec.width / 2 + 0.012),
+        new THREE.Vector3(2.06, 0.85, spec.width / 2 + 0.012),
       ],
-      mirrorOffset: [0.8, 1.1, spec.width / 2 + 0.11],
-      headlightPos: [2.2, 0.84, 0],
-      headlightSize: [0.1, 0.12, spec.width * 0.78],
-      taillightPos: [-2.12, 0.96, 0],
-      taillightSize: [0.09, 0.11, spec.width * 0.84],
+      mirrorOffset: [0.74, 1.05, spec.width / 2 + 0.11],
+      headlightPos: [2.14, 0.79, 0],
+      headlightSize: [0.1, 0.11, spec.width * 0.78],
+      taillightPos: [-2.12, 0.91, 0],
+      taillightSize: [0.09, 0.1, spec.width * 0.84],
       roofRailGeo,
-      roofRailY: 1.71,
-      roofRailX: -0.5,
-      skeletonCenter: [0, 0.58, 0],
-      skeletonSize: [3.2, 0.36, spec.width * 0.62],
+      roofRailY: 1.59,
+      roofRailX: -0.42,
+      skeletonCenter: [0, 0.55, 0],
+      skeletonSize: [3.12, 0.34, spec.width * 0.62],
+    };
+  } else if (archetype === "suv") {
+    const bodyGeo = buildBodyWithArches(
+      (s) => {
+        s.quadraticCurveTo(2.34, 0.44, 2.33, 0.94);
+        s.quadraticCurveTo(2.24, 1.12, 1.84, 1.14);
+        s.lineTo(1.16, 1.17);
+        s.lineTo(0.76, 1.72);
+        s.lineTo(-1.78, 1.74);
+        s.quadraticCurveTo(-2.12, 1.71, -2.24, 1.16);
+        s.lineTo(-2.32, 0.58);
+        s.quadraticCurveTo(-2.32, 0.38, -2.14, 0.37);
+      },
+      spec.frontAxleX,
+      spec.rearAxleX,
+      spec.wheelRadius,
+      spec.width,
+      0.5,
+      0.44
+    );
+    const glassGeo = buildGlassExtrude((s) => {
+      s.moveTo(1.09, 1.14);
+      s.lineTo(0.73, 1.63);
+      s.lineTo(-1.72, 1.64);
+      s.quadraticCurveTo(-1.98, 1.6, -2.08, 1.14);
+    }, spec.width + 0.04);
+    const roofRailGeo = new THREE.BoxGeometry(2.12, 0.065, 0.065);
+    roofRailGeo.userData = { shared: true };
+    result = {
+      bodyGeo,
+      glassGeo,
+      shoulderPoints: [
+        new THREE.Vector3(-2.22, 1.0, spec.width / 2 + 0.012),
+        new THREE.Vector3(2.24, 0.99, spec.width / 2 + 0.012),
+      ],
+      mirrorOffset: [0.86, 1.18, spec.width / 2 + 0.12],
+      headlightPos: [2.29, 0.91, 0],
+      headlightSize: [0.1, 0.15, spec.width * 0.8],
+      taillightPos: [-2.28, 1.02, 0],
+      taillightSize: [0.09, 0.16, spec.width * 0.86],
+      roofRailGeo,
+      roofRailY: 1.81,
+      roofRailX: -0.52,
+      skeletonCenter: [0, 0.62, 0],
+      skeletonSize: [3.42, 0.38, spec.width * 0.62],
     };
   } else if (archetype === "truck") {
     const bodyGeo = buildBodyWithArches(
@@ -162,7 +251,9 @@ function getArchetypeGeometries(archetype: CarArchetype): ArchetypeGeometries {
       spec.frontAxleX,
       spec.rearAxleX,
       spec.wheelRadius,
-      spec.width
+      spec.width,
+      0.56,
+      0.44
     );
     const glassGeo = buildGlassExtrude((s) => {
       s.moveTo(1.09, 1.18);
@@ -205,7 +296,9 @@ function getArchetypeGeometries(archetype: CarArchetype): ArchetypeGeometries {
       spec.frontAxleX,
       spec.rearAxleX,
       spec.wheelRadius,
-      spec.width
+      spec.width,
+      0.5,
+      0.42
     );
     const glassGeo = buildGlassExtrude((s) => {
       s.moveTo(0.76, 0.86);
@@ -227,6 +320,92 @@ function getArchetypeGeometries(archetype: CarArchetype): ArchetypeGeometries {
       skeletonCenter: [0, 0.44, 0],
       skeletonSize: [3.05, 0.28, spec.width * 0.64],
     };
+  } else if (archetype === "minivan") {
+    const bodyGeo = buildBodyWithArches(
+      (s) => {
+        s.quadraticCurveTo(2.24, 0.42, 2.2, 0.74);
+        s.quadraticCurveTo(2.1, 0.94, 1.62, 1.02);
+        s.lineTo(1.22, 1.6); // steep cab-forward windshield
+        s.quadraticCurveTo(1.12, 1.68, 0.96, 1.68);
+        s.lineTo(-1.82, 1.68);
+        s.quadraticCurveTo(-2.14, 1.66, -2.26, 1.18);
+        s.lineTo(-2.34, 0.56);
+        s.quadraticCurveTo(-2.34, 0.32, -2.18, 0.3);
+      },
+      spec.frontAxleX,
+      spec.rearAxleX,
+      spec.wheelRadius,
+      spec.width,
+      0.52,
+      0.34
+    );
+    const glassGeo = buildGlassExtrude((s) => {
+      s.moveTo(1.48, 0.98);
+      s.lineTo(1.12, 1.56);
+      s.lineTo(-1.82, 1.58);
+      s.quadraticCurveTo(-2.06, 1.54, -2.16, 1.04);
+      s.lineTo(-2.12, 0.98);
+    }, spec.width + 0.04);
+    result = {
+      bodyGeo,
+      glassGeo,
+      shoulderPoints: [
+        new THREE.Vector3(-2.22, 0.88, spec.width / 2 + 0.012),
+        new THREE.Vector3(2.12, 0.78, spec.width / 2 + 0.012),
+      ],
+      mirrorOffset: [1.08, 1.04, spec.width / 2 + 0.12],
+      headlightPos: [2.16, 0.72, 0],
+      headlightSize: [0.1, 0.12, spec.width * 0.82],
+      taillightPos: [-2.3, 0.94, 0],
+      taillightSize: [0.09, 0.14, spec.width * 0.86],
+      skeletonCenter: [-0.04, 0.54, 0],
+      skeletonSize: [3.62, 0.34, spec.width * 0.64],
+    };
+  } else if (archetype === "wagon") {
+    const bodyGeo = buildBodyWithArches(
+      (s) => {
+        s.quadraticCurveTo(2.22, 0.36, 2.18, 0.74);
+        s.quadraticCurveTo(2.06, 0.92, 1.56, 0.95);
+        s.lineTo(0.98, 0.98);
+        s.quadraticCurveTo(0.56, 1.38, 0.18, 1.4);
+        s.lineTo(-1.6, 1.4);
+        s.quadraticCurveTo(-1.98, 1.36, -2.2, 0.96);
+        s.quadraticCurveTo(-2.32, 0.8, -2.31, 0.54);
+        s.quadraticCurveTo(-2.28, 0.28, -2.14, 0.28);
+      },
+      spec.frontAxleX,
+      spec.rearAxleX,
+      spec.wheelRadius,
+      spec.width,
+      0.6,
+      0.44
+    );
+    const glassGeo = buildGlassExtrude((s) => {
+      s.moveTo(0.9, 0.94);
+      s.quadraticCurveTo(0.52, 1.31, 0.16, 1.32);
+      s.lineTo(-1.56, 1.32);
+      s.quadraticCurveTo(-1.86, 1.28, -2.04, 0.96);
+    }, spec.width + 0.04);
+    const roofRailGeo = new THREE.BoxGeometry(1.76, 0.036, 0.05);
+    roofRailGeo.userData = { shared: true };
+    result = {
+      bodyGeo,
+      glassGeo,
+      shoulderPoints: [
+        new THREE.Vector3(-2.2, 0.82, spec.width / 2 + 0.012),
+        new THREE.Vector3(2.1, 0.76, spec.width / 2 + 0.012),
+      ],
+      mirrorOffset: [0.68, 0.98, spec.width / 2 + 0.1],
+      headlightPos: [2.14, 0.72, 0],
+      headlightSize: [0.1, 0.1, spec.width * 0.78],
+      taillightPos: [-2.26, 0.84, 0],
+      taillightSize: [0.09, 0.1, spec.width * 0.84],
+      roofRailGeo,
+      roofRailY: 1.46,
+      roofRailX: -0.7,
+      skeletonCenter: [-0.04, 0.49, 0],
+      skeletonSize: [3.34, 0.3, spec.width * 0.62],
+    };
   } else {
     // sedan
     const bodyGeo = buildBodyWithArches(
@@ -245,7 +424,9 @@ function getArchetypeGeometries(archetype: CarArchetype): ArchetypeGeometries {
       spec.frontAxleX,
       spec.rearAxleX,
       spec.wheelRadius,
-      spec.width
+      spec.width,
+      0.56,
+      0.44
     );
     const glassGeo = buildGlassExtrude((s) => {
       s.moveTo(0.9, 0.94);
