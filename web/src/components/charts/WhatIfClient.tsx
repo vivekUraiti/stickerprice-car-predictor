@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { m, useReducedMotion } from "motion/react";
 import {
@@ -20,6 +21,17 @@ import { parseShareParams } from "@/lib/share";
 import type { CurveResponse, OptionsData, PredictRequest } from "@/lib/types";
 import { DependentCombobox } from "@/components/forms/DependentCombobox";
 import { OdometerPrice } from "@/components/sticker/OdometerPrice";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  RevealUp,
+} from "@/components/motion";
+
+const WhatIfStage3D = dynamic(
+  () => import("@/components/three/WhatIfStage3D").then((mod) => mod.WhatIfStage3D),
+  { ssr: false }
+);
 
 export function WhatIfClient() {
   const searchParams = useSearchParams();
@@ -38,6 +50,7 @@ export function WhatIfClient() {
     body_type: "Sedan",
   });
   const [curve, setCurve] = useState<CurveResponse | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<{ x: number; price: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
@@ -108,18 +121,25 @@ export function WhatIfClient() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
-      <div className="max-w-2xl border-b-2 border-frame pb-5">
-        <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-          What-If price curves
-        </h1>
-        <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
-          Hold one vehicle constant and sweep mileage or model year. Shaded
-          bands show the empirical 70% test-error range at each point along the
-          curve.
-        </p>
+      <div className="max-w-2xl">
+        <KineticHeadline
+          registrationTag="SPEC 03 · SENSITIVITY CURVES"
+          lines={["What-If price curves"]}
+          waitForPreloader
+          className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+        />
+        <KineticSubheading delay={0.18} waitForPreloader>
+          <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
+            Hold one vehicle constant and sweep mileage or model year. Shaded
+            bands show the empirical 70% test-error range at each point along the
+            curve.
+          </p>
+        </KineticSubheading>
       </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
 
       {/* Controls */}
+      <RevealUp mountImmediate delay={0.22}>
       <div className="mt-8 grid grid-cols-1 gap-4 rounded-[2px] border border-frame bg-surface p-4 sm:p-5 md:grid-cols-12">
         <div className="md:col-span-3">
           <DependentCombobox
@@ -133,6 +153,7 @@ export function WhatIfClient() {
                 make,
                 model: options?.models_by_make[make]?.[0] ?? "",
                 trim: "",
+                body_type: undefined,
               }))
             }
           />
@@ -143,7 +164,9 @@ export function WhatIfClient() {
             label="Model"
             value={vehicle.model}
             options={models}
-            onChange={(model) => setVehicle((prev) => ({ ...prev, model, trim: "" }))}
+            onChange={(model) =>
+              setVehicle((prev) => ({ ...prev, model, trim: "", body_type: undefined }))
+            }
           />
         </div>
         <div className="md:col-span-3">
@@ -236,6 +259,15 @@ export function WhatIfClient() {
           />
         </div>
       </div>
+      </RevealUp>
+
+      {/* 4D Depreciation Elevation Stage */}
+      <WhatIfStage3D
+        vehicle={vehicle}
+        curve={curve}
+        vary={vary}
+        hoveredPoint={hoveredPoint}
+      />
 
       {/* Sticky live delta badge bar above curve */}
       <div className="sticky top-16 z-20 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[2px] border-2 border-frame bg-surface/95 px-4 py-3 backdrop-blur-sm sm:px-5">
@@ -283,13 +315,7 @@ export function WhatIfClient() {
       </div>
 
       {/* Chart */}
-      <m.div
-        initial={reduced ? false : { opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="mt-5 rounded-[2px] border border-frame bg-surface p-4 sm:p-5"
-      >
+      <RevealUp className="mt-5 rounded-[2px] border border-frame bg-surface p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-extrabold text-ink">
             Estimated advertised price vs. {vary === "mileage" ? "mileage" : "model year"}
@@ -306,7 +332,27 @@ export function WhatIfClient() {
         ) : (
           <div className="h-[290px] w-full sm:h-[360px]">
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
+                onMouseMove={(state) => {
+                  const payload = state?.activePayload?.[0]?.payload as
+                    | { x?: number; estimated_price_usd?: number }
+                    | undefined;
+                  if (
+                    payload &&
+                    typeof payload.x === "number" &&
+                    typeof payload.estimated_price_usd === "number"
+                  ) {
+                    setHoveredPoint((prev) =>
+                      prev && prev.x === payload.x
+                        ? prev
+                        : { x: payload.x!, price: payload.estimated_price_usd! }
+                    );
+                  }
+                }}
+                onMouseLeave={() => setHoveredPoint(null)}
+              >
                 <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="2 2" />
                 <XAxis
                   dataKey="x"
@@ -378,7 +424,7 @@ export function WhatIfClient() {
             </ResponsiveContainer>
           </div>
         )}
-      </m.div>
+      </RevealUp>
     </div>
   );
 }

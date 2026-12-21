@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, GraduationCap, ShieldCheck } from "lucide-react";
+import dynamic from "next/dynamic";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { fetchInsights, fetchMetrics } from "@/lib/api";
 import { formatNumber, formatUsd } from "@/lib/format";
 import type { InsightsData, MetricsData } from "@/lib/types";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  ParallaxTick,
+  RevealUp,
+} from "@/components/motion";
+
+const PipelineBlueprint3D = dynamic(
+  () => import("@/components/three/PipelineBlueprint3D").then((mod) => mod.PipelineBlueprint3D),
+  { ssr: false }
+);
 
 const NUMERIC_FEATURES = [
   "year",
@@ -40,19 +53,33 @@ export default function MethodPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
-      <div className="max-w-2xl border-b-2 border-frame pb-5">
-        <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-          Method &amp; limits
-        </h1>
-        <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
-          Exact row counts after every notebook cleaning rule, the 17-feature
-          schema shared by training and inference, privacy controls, and known
-          limits of advertised-price modeling.
-        </p>
+      <div className="max-w-2xl">
+        <KineticHeadline
+          registrationTag="SPEC 07 · PIPELINE & LIMITS"
+          lines={["Method & limits"]}
+          waitForPreloader
+          className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+        />
+        <KineticSubheading delay={0.18} waitForPreloader>
+          <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
+            Exact row counts after every notebook cleaning rule, the 17-feature
+            schema shared by training and inference, privacy controls, and known
+            limits of advertised-price modeling.
+          </p>
+        </KineticSubheading>
       </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
+
+      {/* 4D Scroll-Linked Pipeline Blueprint Plates */}
+      <PipelineBlueprint3D insights={insights} metrics={metrics} />
 
       {/* Cleaning funnel */}
-      <section className="mt-10">
+      <RevealUp as="section" className="mt-10">
+        <ParallaxTick range={4} className="mb-1.5">
+          <div className="font-mono-spec text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Stage 01 · Deterministic row filtering
+          </div>
+        </ParallaxTick>
         <h2 className="font-display text-2xl font-extrabold text-ink">
           Cleaning funnel
         </h2>
@@ -126,10 +153,11 @@ export default function MethodPage() {
             </div>
           </dl>
         )}
-      </section>
+      </RevealUp>
 
       {/* 17-feature schema */}
-      <section className="mt-12">
+      <RevealUp as="section" className="mt-12">
+        <BlueprintRule className="mb-6" />
         <h2 className="font-display text-2xl font-extrabold text-ink">
           Feature schema ({metrics?.features.length ?? 17} shared inputs)
         </h2>
@@ -169,11 +197,12 @@ export default function MethodPage() {
             </div>
           </div>
         </div>
-      </section>
+      </RevealUp>
 
       {/* Error bands */}
       {insights?.error_bands && (
-        <section className="mt-12">
+        <RevealUp as="section" className="mt-12">
+          <BlueprintRule className="mb-6" />
           <h2 className="font-display text-2xl font-extrabold text-ink">
             How the typical price range is calculated
           </h2>
@@ -209,11 +238,14 @@ export default function MethodPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </RevealUp>
       )}
 
       {/* Limitations */}
-      <section className="mt-12 rounded-[2px] border-2 border-frame bg-surface p-5 sm:p-6">
+      <RevealUp
+        as="section"
+        className="mt-12 rounded-[2px] border-2 border-frame bg-surface p-5 sm:p-6"
+      >
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-5 w-5 shrink-0 text-danger" aria-hidden="true" />
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -253,10 +285,13 @@ export default function MethodPage() {
             do not drift over time.
           </li>
         </ul>
-      </section>
+      </RevealUp>
 
       {/* Privacy & Attribution */}
-      <section className="mt-8 rounded-[2px] border border-hairline bg-subtle p-5 sm:p-6">
+      <RevealUp
+        as="section"
+        className="mt-8 rounded-[2px] border border-hairline bg-subtle p-5 sm:p-6"
+      >
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -302,39 +337,47 @@ export default function MethodPage() {
   howpublished = {\\url{https://huggingface.co/datasets/KTHESAT/usa-used-car-market-cars-com}}
 }`}
         </pre>
-      </section>
+      </RevealUp>
 
       {/* Academic Colophon */}
-      <section
-        id="colophon"
-        className="mt-8 rounded-[2px] border-2 border-frame bg-[#181D22] p-5 text-[#FAFBFC] sm:p-6"
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-[#FAFBFC]/25 bg-[#00664F] text-[#FAFBFC]"
-          >
-            <GraduationCap className="h-5 w-5" />
-          </span>
-          <div className="space-y-1.5">
-            <div className="font-mono-spec text-[11px] font-medium uppercase tracking-[0.1em] text-[#A3ADB8]">
-              Project Colophon
+      <RevealUp as="section" className="mt-8">
+        <ParallaxTick range={4} className="mb-2">
+          <div className="font-mono-spec text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Colophon · Academic attribution
+          </div>
+        </ParallaxTick>
+        <div
+          id="colophon"
+          className="rounded-[2px] border-2 border-frame bg-[#181D22] p-5 text-[#FAFBFC] sm:p-6"
+        >
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <div className="flex w-full shrink-0 items-center border-b border-[#FAFBFC]/15 pb-4 sm:w-auto sm:self-stretch sm:border-b-0 sm:border-r sm:pb-0 sm:pr-6 sm:pt-1">
+              <img
+                src="/images/nsu-logo-on-dark.svg"
+                alt="Novosibirsk State University logo"
+                className="h-12 w-auto max-w-full object-contain sm:h-14"
+              />
             </div>
-            <h2 className="font-display text-2xl font-black text-[#FAFBFC]">
-              Vivek Uraiti
-            </h2>
-            <p className="text-sm font-semibold text-[#F5C518]">
-              Novosibirsk State University
-            </p>
-            <p className="prose-measure text-sm leading-relaxed text-[#CBD2D9]">
-              Master&apos;s Project in Artificial Intelligence &amp; Big Data
-              Analytics. Engineered end-to-end with Python 3.12, scikit-learn,
-              LightGBM, FastAPI, Next.js (App Router), Tailwind CSS, Recharts,
-              and Motion.
-            </p>
+            <div className="space-y-1.5">
+              <div className="font-mono-spec text-[11px] font-medium uppercase tracking-[0.1em] text-[#A3ADB8]">
+                Project Colophon
+              </div>
+              <h2 className="font-display text-2xl font-black text-[#FAFBFC]">
+                Vivek Uraiti
+              </h2>
+              <p className="text-sm font-semibold text-[#F5C518]">
+                Novosibirsk State University
+              </p>
+              <p className="prose-measure text-sm leading-relaxed text-[#CBD2D9]">
+                Master&apos;s Project in Artificial Intelligence &amp; Big Data
+                Analytics. Engineered end-to-end with Python 3.12, scikit-learn,
+                LightGBM, FastAPI, Next.js (App Router), Tailwind CSS, Recharts,
+                and Motion.
+              </p>
+            </div>
           </div>
         </div>
-      </section>
+      </RevealUp>
     </div>
   );
 }

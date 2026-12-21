@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
@@ -12,6 +13,20 @@ import { DependentCombobox } from "@/components/forms/DependentCombobox";
 import { CarOutlineSvg } from "@/components/sticker/CarOutlineSvg";
 import { OdometerPrice } from "@/components/sticker/OdometerPrice";
 import { WindowSticker } from "@/components/sticker/WindowSticker";
+import {
+  KineticHeadline,
+  KineticSubheading,
+  ParallaxTick,
+  RevealUp,
+} from "@/components/motion";
+
+const CarStage3D = dynamic(
+  () => import("@/components/sticker/CarStage3D").then((mod) => mod.CarStage3D),
+  {
+    ssr: false,
+    loading: () => <CarOutlineSvg className="w-full max-w-xl text-ink" />,
+  }
+);
 
 const DEFAULT_CAR: PredictRequest = {
   make: "Toyota",
@@ -96,25 +111,33 @@ export function HeroEstimator() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
         {/* Left column: headline, blueprint, mobile live strip, quick form */}
         <div className="space-y-6 sm:space-y-7 lg:col-span-7">
-          <div className="overflow-hidden">
-            <m.h1
-              initial={reduced ? false : { clipPath: "inset(0 0 100% 0)", y: 18 }}
-              animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="font-display text-[2.2rem] font-black leading-[1.02] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl"
-            >
-              Used car advertised prices, printed like a window sticker.
-            </m.h1>
-          </div>
+          <KineticHeadline
+            registrationTag="SPEC 01 · CARS.COM USA"
+            lines={[
+              "Used car advertised",
+              "prices, printed like a",
+              "window sticker.",
+            ]}
+            accentRuleLineIndex={2}
+            waitForPreloader
+            className="font-display text-[2.2rem] font-black leading-[1.02] tracking-[-0.035em] text-ink sm:text-5xl lg:text-6xl"
+          />
 
-          <p className="prose-measure text-base leading-relaxed text-ink-muted sm:text-lg">
-            Estimate what a used car in the USA is typically listed for online
-            in under 30 seconds. Every figure comes directly from a
-            gradient-boosting model evaluated on real Cars.com listings, with
-            empirical error bands instead of fake precision.
-          </p>
+          <KineticSubheading delay={0.18} waitForPreloader>
+            <p className="prose-measure text-base leading-relaxed text-ink-muted sm:text-lg">
+              Estimate what a used car in the USA is typically listed for online
+              in under 30 seconds. Every figure comes directly from a
+              gradient-boosting model evaluated on real Cars.com listings, with
+              empirical error bands instead of fake precision.
+            </p>
+          </KineticSubheading>
 
-          <CarOutlineSvg className="w-full max-w-xl text-ink" />
+          <CarStage3D
+            vehicle={vehicle}
+            result={result}
+            loading={loading}
+            className="w-full"
+          />
 
           {/* Mobile compact live readout so phone users see the price immediately */}
           <div
@@ -151,6 +174,7 @@ export function HeroEstimator() {
           </div>
 
           {/* Immediately interactive mini estimator */}
+          <RevealUp mountImmediate delay={0.28}>
           <form
             onSubmit={handleSubmit}
             className="rounded-[2px] border border-frame bg-surface p-4 sm:p-5"
@@ -168,6 +192,7 @@ export function HeroEstimator() {
                     make,
                     model: options?.models_by_make[make]?.[0] ?? "",
                     trim: "",
+                    body_type: undefined,
                   }))
                 }
               />
@@ -182,6 +207,7 @@ export function HeroEstimator() {
                     ...prev,
                     model,
                     trim: "",
+                    body_type: undefined,
                   }))
                 }
               />
@@ -265,7 +291,9 @@ export function HeroEstimator() {
 
             {options?.popular_presets && options.popular_presets.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="sticker-label mr-1">Examples:</span>
+                <ParallaxTick range={4} className="mr-1">
+                  <span className="sticker-label">Examples:</span>
+                </ParallaxTick>
                 {options.popular_presets.slice(0, 4).map((preset) => (
                   <m.button
                     key={preset.label}
@@ -294,6 +322,7 @@ export function HeroEstimator() {
               </div>
             )}
           </form>
+          </RevealUp>
         </div>
 
         {/* Right column: full Monroney window sticker */}

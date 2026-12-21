@@ -34,21 +34,25 @@ export function RangeBar({ estimate, low, high, coveragePct }: RangeBarProps) {
       <div className="relative h-5 w-full rounded-[2px] border border-hairline bg-subtle">
         <m.div
           className="absolute bottom-0 top-0 border-x-2 border-accent bg-accent/25 will-change-transform"
-          style={{ left: `${leftPct}%`, width: `${widthPct}%`, transformOrigin: "center" }}
-          initial={reduced ? false : { scaleX: 0, opacity: 0.45 }}
+          style={{ left: `${leftPct}%`, width: `${widthPct}%`, transformOrigin: "left" }}
+          initial={reduced ? false : { scaleX: 0, opacity: 0.35 }}
           animate={{ scaleX: 1, opacity: 1 }}
           transition={
             reduced
               ? { duration: 0 }
-              : { type: "spring", stiffness: 260, damping: 24, delay: 0.12 }
+              : { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.12 }
           }
         />
         <m.div
-          className="absolute -top-0.5 bottom-[-2px] w-0.5 bg-ink"
+          className="absolute -top-0.5 bottom-[-2px] w-0.5 origin-bottom bg-ink will-change-transform"
           style={{ left: `${markerPct}%` }}
-          initial={reduced ? false : { scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{ duration: 0.3, delay: 0.25 }}
+          initial={reduced ? false : { scaleY: 0, opacity: 0 }}
+          animate={{ scaleY: 1, opacity: 1 }}
+          transition={
+            reduced
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 420, damping: 26, delay: 0.52 }
+          }
           aria-hidden="true"
         />
       </div>

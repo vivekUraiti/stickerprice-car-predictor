@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { m, useReducedMotion } from "motion/react";
-import { ArrowRight, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import {
   fetchHealth,
   fetchInsights,
@@ -206,13 +206,14 @@ export function Footer() {
             Project &amp; Developer Credit
           </div>
           <div className="rounded-[2px] border border-[#FAFBFC]/25 bg-[#FAFBFC]/[0.05] p-5">
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] border border-[#FAFBFC]/25 bg-[#00664F] text-[#FAFBFC]"
-              >
-                <GraduationCap className="h-4 w-4" />
-              </span>
+            <div className="flex flex-col items-start gap-3.5">
+              <div className="w-full border-b border-[#FAFBFC]/15 pb-3.5">
+                <img
+                  src="/images/nsu-logo-on-dark.svg"
+                  alt="Novosibirsk State University logo"
+                  className="h-10 w-auto max-w-full object-contain"
+                />
+              </div>
               <div>
                 <div className="font-display text-lg font-extrabold leading-tight text-[#FAFBFC]">
                   Vivek Uraiti

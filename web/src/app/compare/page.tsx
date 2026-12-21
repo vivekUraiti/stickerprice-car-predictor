@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { m, useReducedMotion } from "motion/react";
 import { Plus, Trash2 } from "lucide-react";
 import { fetchOptions, postPredict } from "@/lib/api";
@@ -8,6 +9,18 @@ import { formatNumber, formatSignedUsd, formatUsd } from "@/lib/format";
 import type { OptionsData, PredictRequest, PredictResponse } from "@/lib/types";
 import { DependentCombobox } from "@/components/forms/DependentCombobox";
 import { OdometerPrice } from "@/components/sticker/OdometerPrice";
+import { TiltCard3D } from "@/components/three/TiltCard3D";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  RevealUp,
+} from "@/components/motion";
+
+const CompareStage3D = dynamic(
+  () => import("@/components/three/CompareStage3D").then((mod) => mod.CompareStage3D),
+  { ssr: false }
+);
 
 interface CompareSlot {
   id: string;
@@ -136,29 +149,40 @@ export default function ComparePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
-      <div className="flex flex-col gap-4 border-b-2 border-frame pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-            Compare vehicles
-          </h1>
-          <p className="prose-measure mt-2 text-base leading-relaxed text-ink-muted">
-            Place up to three used cars on one Monroney ledger to compare
-            estimated advertised prices, test-error bands, and exact gaps
-            against the lowest quote.
-          </p>
+          <KineticHeadline
+            registrationTag="SPEC 04 · SIDE-BY-SIDE LEDGER"
+            lines={["Compare vehicles"]}
+            waitForPreloader
+            className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+          />
+          <KineticSubheading delay={0.18} waitForPreloader>
+            <p className="prose-measure mt-2 text-base leading-relaxed text-ink-muted">
+              Place up to three used cars on one Monroney ledger to compare
+              estimated advertised prices, test-error bands, and exact gaps
+              against the lowest quote.
+            </p>
+          </KineticSubheading>
         </div>
         {slots.length < 3 && (
-          <m.button
-            type="button"
-            whileTap={reduced ? undefined : { scale: 0.97 }}
-            onClick={addSlot}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[2px] bg-accent px-4 text-sm font-semibold text-accent-ink hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add vehicle ({slots.length}/3)
-          </m.button>
+          <KineticSubheading delay={0.22} waitForPreloader>
+            <m.button
+              type="button"
+              whileTap={reduced ? undefined : { scale: 0.97 }}
+              onClick={addSlot}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[2px] bg-accent px-4 text-sm font-semibold text-accent-ink hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add vehicle ({slots.length}/3)
+            </m.button>
+          </KineticSubheading>
         )}
       </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
+
+      {/* Single shared-canvas 3D multi-bay comparison showroom */}
+      <CompareStage3D slots={slots} lowestPrice={lowestPrice} />
 
       {/* Mobile summary strip so all 2–3 prices stay scannable at once */}
       <div className="mt-6 grid grid-cols-2 gap-px border border-frame bg-hairline sm:grid-cols-3 lg:hidden">
@@ -252,12 +276,13 @@ export default function ComparePage() {
           const hiddenOnMobile = safeTab !== idx;
 
           return (
-            <section
+            <RevealUp
               key={slot.id}
-              className={`sticker-frame flex-col overflow-hidden ${
-                hiddenOnMobile ? "hidden lg:flex" : "flex"
-              }`}
+              index={idx}
+              className={hiddenOnMobile ? "hidden lg:flex lg:flex-col" : "flex flex-col"}
             >
+            <TiltCard3D maxTilt={2.5} className="flex flex-1 flex-col">
+              <section className="sticker-frame flex h-full flex-col overflow-hidden">
               <div className="flex items-center justify-between bg-ink px-4 py-2.5 text-canvas">
                 <span className="font-mono-spec text-xs font-semibold tracking-[0.1em] uppercase">
                   Sticker {String.fromCharCode(65 + idx)}
@@ -320,6 +345,7 @@ export default function ComparePage() {
                       make,
                       model: options?.models_by_make[make]?.[0] ?? "",
                       trim: "",
+                      body_type: undefined,
                     })
                   }
                 />
@@ -328,7 +354,9 @@ export default function ComparePage() {
                   label="Model"
                   value={slot.vehicle.model}
                   options={models}
-                  onChange={(model) => updateVehicle(slot.id, { model, trim: "" })}
+                  onChange={(model) =>
+                    updateVehicle(slot.id, { model, trim: "", body_type: undefined })
+                  }
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
@@ -394,7 +422,9 @@ export default function ComparePage() {
                   {slot.result.price_band}
                 </div>
               )}
-            </section>
+              </section>
+            </TiltCard3D>
+            </RevealUp>
           );
         })}
       </div>

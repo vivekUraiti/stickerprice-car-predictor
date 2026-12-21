@@ -39,6 +39,9 @@
   --chart-series-muted: #98a2ad;
   --selection-bg: #f5c518;
   --selection-ink: #1c2126;
+  --press-accent: #065f46;
+  --press-grid: rgba(28, 33, 38, 0.055);
+  --press-crop: rgba(28, 33, 38, 0.35);
   color-scheme: light;
 }
 
@@ -61,6 +64,9 @@
   --chart-series-muted: #6c7783;
   --selection-bg: #f5c518;
   --selection-ink: #1c2126;
+  --press-accent: #34b896;
+  --press-grid: rgba(250, 251, 252, 0.055);
+  --press-crop: rgba(250, 251, 252, 0.35);
   color-scheme: dark;
 }
 
@@ -135,6 +141,13 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-secondary);
+}
+
+.press-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--press-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--press-grid) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 /* Safe area helper for iOS home indicator */

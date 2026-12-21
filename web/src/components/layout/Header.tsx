@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { RouteProgressBar, ScrollSpecRule } from "@/components/motion";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -179,6 +180,8 @@ export function Header() {
           </>
         )}
       </AnimatePresence>
+      <ScrollSpecRule />
+      <RouteProgressBar />
     </header>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { m, useReducedMotion } from "motion/react";
 import {
   Bar,
@@ -16,6 +17,18 @@ import {
 import { fetchInsights } from "@/lib/api";
 import { formatNumber, formatUsd, formatUsdCompact } from "@/lib/format";
 import type { InsightsData } from "@/lib/types";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  ParallaxTick,
+  RevealUp,
+} from "@/components/motion";
+
+const MarketLandscape3D = dynamic(
+  () => import("@/components/three/MarketLandscape3D").then((mod) => mod.MarketLandscape3D),
+  { ssr: false }
+);
 
 export default function InsightsPage() {
   const reduced = useReducedMotion();
@@ -31,10 +44,36 @@ export default function InsightsPage() {
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load insights."));
   }, []);
 
+  const header = (
+    <>
+      <div className="max-w-2xl">
+        <KineticHeadline
+          registrationTag="SPEC 05 · MARKET TELEMETRY"
+          lines={["Market insights"]}
+          waitForPreloader
+          className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+        />
+        <KineticSubheading delay={0.18} waitForPreloader>
+          <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
+            Aggregate statistics computed strictly from the cleaned Cars.com
+            training split ({" "}
+            <span className="font-mono-spec font-semibold text-ink">
+              {data ? formatNumber(data.price_summary.count) : "…"}
+            </span>{" "}
+            vehicles). No raw VINs, listing IDs, or seller ZIP codes leave the
+            pipeline.
+          </p>
+        </KineticSubheading>
+      </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
+    </>
+  );
+
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
-        <p role="alert" className="rounded-[2px] border border-danger p-4 text-sm text-danger">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+        {header}
+        <p role="alert" className="mt-8 rounded-[2px] border border-danger p-4 text-sm text-danger">
           {error}
         </p>
       </div>
@@ -43,8 +82,9 @@ export default function InsightsPage() {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-ink-muted">
-        Loading market insights…
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+        {header}
+        <p className="mt-8 text-sm text-ink-muted">Loading market insights…</p>
       </div>
     );
   }
@@ -68,15 +108,6 @@ export default function InsightsPage() {
   const topMissing = data.missing_values[0];
   const secondMissing = data.missing_values[1];
 
-  const cardMotion = reduced
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, amount: 0.15 },
-        transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const },
-      };
-
   const tooltipStyle = {
     backgroundColor: "var(--bg-surface)",
     borderColor: "var(--border-strong)",
@@ -87,26 +118,22 @@ export default function InsightsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
-      <div className="max-w-2xl border-b-2 border-frame pb-5">
-        <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-          Market insights
-        </h1>
-        <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
-          Aggregate statistics computed strictly from the cleaned Cars.com
-          training split ({" "}
-          <span className="font-mono-spec font-semibold text-ink">
-            {formatNumber(summary.count)}
-          </span>{" "}
-          vehicles). No raw VINs, listing IDs, or seller ZIP codes leave the
-          pipeline.
-        </p>
-      </div>
+      {header}
+
+      {/* 3D Architectural Market Matrix (demand-rendered InstancedMesh) */}
+      <MarketLandscape3D
+        data={data}
+        makeMode={makeMode}
+        onMakeModeChange={setMakeMode}
+      />
 
       {/* Price distribution */}
-      <m.section
-        {...cardMotion}
-        className="mt-8 rounded-[2px] border border-frame bg-surface p-4 sm:mt-10 sm:p-6"
-      >
+      <RevealUp as="section" className="mt-8 rounded-[2px] border border-frame bg-surface p-4 sm:mt-10 sm:p-6">
+        <ParallaxTick range={4} className="mb-1">
+          <div className="font-mono-spec text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+            Distribution · log1p target space
+          </div>
+        </ParallaxTick>
         <h2 className="font-display text-xl font-extrabold text-ink">
           Advertised price distribution
         </h2>
@@ -153,12 +180,13 @@ export default function InsightsPage() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </m.section>
+      </RevealUp>
 
       {/* Age and Mileage */}
       <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-2 lg:gap-8">
-        <m.section
-          {...cardMotion}
+        <RevealUp
+          as="section"
+          index={0}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -203,10 +231,11 @@ export default function InsightsPage() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
 
-        <m.section
-          {...cardMotion}
+        <RevealUp
+          as="section"
+          index={1}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -248,13 +277,14 @@ export default function InsightsPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
       </div>
 
       {/* Top makes & Missing data */}
       <div className="mt-6 grid grid-cols-1 gap-6 sm:mt-8 lg:grid-cols-2 lg:gap-8">
-        <m.section
-          {...cardMotion}
+        <RevealUp
+          as="section"
+          index={0}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -326,10 +356,11 @@ export default function InsightsPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
 
-        <m.section
-          {...cardMotion}
+        <RevealUp
+          as="section"
+          index={1}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -368,7 +399,7 @@ export default function InsightsPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
       </div>
     </div>
   );

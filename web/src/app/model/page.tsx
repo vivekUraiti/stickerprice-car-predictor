@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { m, useReducedMotion } from "motion/react";
+import dynamic from "next/dynamic";
+import { useReducedMotion } from "motion/react";
 import {
   Bar,
   BarChart,
@@ -17,11 +18,24 @@ import {
 import { fetchInsights, fetchMetrics } from "@/lib/api";
 import { formatNumber, formatUsd, formatUsdCompact, humanizeFeature } from "@/lib/format";
 import type { InsightsData, MetricsData } from "@/lib/types";
+import { TiltCard3D } from "@/components/three/TiltCard3D";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  RevealUp,
+} from "@/components/motion";
+
+const ModelBenchmark3D = dynamic(
+  () => import("@/components/three/ModelBenchmark3D").then((mod) => mod.ModelBenchmark3D),
+  { ssr: false }
+);
 
 export default function ModelPage() {
   const reduced = useReducedMotion();
   const [metrics, setMetrics] = useState<MetricsData | null>(null);
   const [insights, setInsights] = useState<InsightsData | null>(null);
+  const [hoveredModel, setHoveredModel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,10 +47,39 @@ export default function ModelPage() {
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load model data."));
   }, []);
 
+  const header = (
+    <>
+      <div className="max-w-2xl">
+        <KineticHeadline
+          registrationTag="SPEC 06 · BENCHMARK & RESIDUALS"
+          lines={["The model"]}
+          waitForPreloader
+          className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+        />
+        <KineticSubheading delay={0.18} waitForPreloader>
+          <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
+            Evaluated once on{" "}
+            <span className="font-mono-spec font-semibold text-ink">
+              {metrics ? formatNumber(metrics.split.test_rows) : "…"}
+            </span>{" "}
+            held-out cars using the exact 70/15/15 split (seed{" "}
+            <span className="font-mono-spec text-ink">
+              {metrics ? metrics.split.seed : "…"}
+            </span>
+            ). R² = {metrics ? metrics.target_r2.toFixed(2) : "—"} is treated as a
+            research target, not an assumed outcome.
+          </p>
+        </KineticSubheading>
+      </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
+    </>
+  );
+
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16">
-        <p role="alert" className="rounded-[2px] border border-danger p-4 text-sm text-danger">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+        {header}
+        <p role="alert" className="mt-8 rounded-[2px] border border-danger p-4 text-sm text-danger">
           {error}
         </p>
       </div>
@@ -45,8 +88,9 @@ export default function ModelPage() {
 
   if (!metrics || !insights) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-ink-muted">
-        Loading model evaluation…
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+        {header}
+        <p className="mt-8 text-sm text-ink-muted">Loading model evaluation…</p>
       </div>
     );
   }
@@ -66,24 +110,12 @@ export default function ModelPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
-      <div className="max-w-2xl border-b-2 border-frame pb-5">
-        <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-          The model
-        </h1>
-        <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
-          Evaluated once on{" "}
-          <span className="font-mono-spec font-semibold text-ink">
-            {formatNumber(metrics.split.test_rows)}
-          </span>{" "}
-          held-out cars using the exact 70/15/15 split (seed{" "}
-          <span className="font-mono-spec text-ink">{metrics.split.seed}</span>).
-          R² = {metrics.target_r2.toFixed(2)} is treated as a research target,
-          not an assumed outcome.
-        </p>
-      </div>
+      {header}
 
       {/* Honest score ledger */}
-      <dl className="mt-8 grid grid-cols-1 divide-y divide-hairline border-2 border-frame bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+      <RevealUp mountImmediate delay={0.22}>
+      <TiltCard3D maxTilt={2} className="mt-8">
+        <dl className="grid grid-cols-1 divide-y divide-hairline border-2 border-frame bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
         <div className="p-5">
           <dt className="sticker-label">Final Test R²</dt>
           <dd className="font-mono-spec mt-2 text-3xl font-semibold text-ink">
@@ -128,11 +160,22 @@ export default function ModelPage() {
             {(metrics.model_file_size_bytes / (1024 * 1024)).toFixed(2)} MiB compressed
           </p>
         </div>
-      </dl>
+        </dl>
+      </TiltCard3D>
+      </RevealUp>
+
+      {/* 3D Model Benchmark & 70% Error-Band Caliper Prisms */}
+      <ModelBenchmark3D
+        metrics={metrics}
+        insights={insights}
+        activeModel={hoveredModel}
+        onHoverModel={setHoveredModel}
+      />
 
       {/* Leaderboard */}
       {metrics.leaderboard.length > 0 && (
-        <section className="mt-10">
+        <RevealUp as="section" className="mt-10">
+          <BlueprintRule className="mb-6" />
           <h2 className="font-display text-2xl font-extrabold text-ink">
             Validation leaderboard ({metrics.leaderboard.length} models benchmarked)
           </h2>
@@ -162,7 +205,18 @@ export default function ModelPage() {
               </thead>
               <tbody className="divide-y divide-hairline">
                 {metrics.leaderboard.map((row) => (
-                  <tr key={row.model} className={row.is_winner ? "bg-accent/10" : ""}>
+                  <tr
+                    key={row.model}
+                    onMouseEnter={() => setHoveredModel(row.model)}
+                    onMouseLeave={() => setHoveredModel(null)}
+                    className={`transition-colors ${
+                      hoveredModel === row.model
+                        ? "bg-signal/15"
+                        : row.is_winner
+                          ? "bg-accent/10"
+                          : "hover:bg-subtle/60"
+                    }`}
+                  >
                     <td className="font-mono-spec px-4 py-3 font-semibold">{row.rank}</td>
                     <td className="px-4 py-3 font-bold text-ink">
                       {row.model}
@@ -185,12 +239,13 @@ export default function ModelPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </RevealUp>
       )}
 
       {/* Tuning log */}
       {metrics.tuning_attempts.length > 0 && (
-        <section className="mt-10">
+        <RevealUp as="section" className="mt-10">
+          <BlueprintRule className="mb-6" />
           <h2 className="font-display text-2xl font-extrabold text-ink">
             Hyperparameter tuning attempts
           </h2>
@@ -237,16 +292,14 @@ export default function ModelPage() {
               </tbody>
             </table>
           </div>
-        </section>
+        </RevealUp>
       )}
 
       {/* Scatter & Feature importance */}
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-        <m.section
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45 }}
+        <RevealUp
+          as="section"
+          index={0}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -300,13 +353,11 @@ export default function ModelPage() {
               </ScatterChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
 
-        <m.section
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45 }}
+        <RevealUp
+          as="section"
+          index={1}
           className="rounded-[2px] border border-frame bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-extrabold text-ink">
@@ -353,7 +404,7 @@ export default function ModelPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </m.section>
+        </RevealUp>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { MotionProvider } from "@/components/layout/MotionProvider";
 import { ColdStartBanner } from "@/components/layout/ColdStartBanner";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { MonroneyPreloader } from "@/components/motion/MonroneyPreloader";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -68,6 +69,7 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col bg-canvas text-ink antialiased">
         <ThemeProvider>
           <MotionProvider>
+            <MonroneyPreloader />
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[2px] focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"

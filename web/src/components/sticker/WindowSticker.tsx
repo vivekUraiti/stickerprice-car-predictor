@@ -9,6 +9,8 @@ import { buildShareUrl } from "@/lib/share";
 import type { PredictRequest, PredictResponse } from "@/lib/types";
 import { OdometerPrice } from "./OdometerPrice";
 import { RangeBar } from "./RangeBar";
+import { TiltCard3D } from "@/components/three/TiltCard3D";
+import { AdvertisedBadgeStamp, MonroneyCardEntrance } from "@/components/motion";
 
 interface WindowStickerProps {
   vehicle: Partial<PredictRequest>;
@@ -17,6 +19,7 @@ interface WindowStickerProps {
   error?: string | null;
   showActions?: boolean;
   compact?: boolean;
+  disableTilt?: boolean;
 }
 
 export function WindowSticker({
@@ -26,6 +29,7 @@ export function WindowSticker({
   error = null,
   showActions = true,
   compact = false,
+  disableTilt = false,
 }: WindowStickerProps) {
   const reduced = useReducedMotion();
   const [copied, setCopied] = useState(false);
@@ -49,21 +53,17 @@ export function WindowSticker({
   const whatIfHref = buildShareUrl("/what-if", vehicle);
 
   return (
-    <m.aside
-      aria-label="Window sticker price estimate"
-      initial={reduced ? false : { y: 14, opacity: 0.9 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="sticker-frame overflow-hidden"
-    >
+    <TiltCard3D maxTilt={3} disabled={disableTilt}>
+      <MonroneyCardEntrance
+        aria-label="Window sticker price estimate"
+        className="sticker-frame overflow-hidden"
+      >
       {/* Monroney header strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-ink px-4 py-3 text-canvas sm:px-5">
         <span className="font-mono-spec text-[11px] font-semibold tracking-[0.1em] uppercase">
           Monroney-Style Estimate
         </span>
-        <span className="font-mono-spec rounded-[2px] bg-signal px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#1C2126]">
-          Advertised Only
-        </span>
+        <AdvertisedBadgeStamp />
       </div>
 
       {/* Vehicle title */}
@@ -216,6 +216,7 @@ export function WindowSticker({
           CAR_YEAR={result?.car_year ?? 2026}
         </span>
       </div>
-    </m.aside>
+      </MonroneyCardEntrance>
+    </TiltCard3D>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,8 +17,23 @@ import {
 import { parseShareParams } from "@/lib/share";
 import type { OptionsData, PredictRequest, PredictResponse } from "@/lib/types";
 import { DependentCombobox } from "@/components/forms/DependentCombobox";
+import { CarOutlineSvg } from "@/components/sticker/CarOutlineSvg";
 import { OdometerPrice } from "@/components/sticker/OdometerPrice";
 import { WindowSticker } from "@/components/sticker/WindowSticker";
+import {
+  BlueprintRule,
+  KineticHeadline,
+  KineticSubheading,
+  RevealUp,
+} from "@/components/motion";
+
+const CarStage3D = dynamic(
+  () => import("@/components/sticker/CarStage3D").then((mod) => mod.CarStage3D),
+  {
+    ssr: false,
+    loading: () => <CarOutlineSvg className="w-full max-w-lg text-ink" />,
+  }
+);
 
 const STEPS = [
   { id: 0, label: "Vehicle" },
@@ -155,20 +171,34 @@ export function MultiStepEstimator() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 lg:px-8 lg:py-14">
-      <div className="max-w-2xl border-b-2 border-frame pb-5">
-        <h1 className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl">
-          Estimate a used car
-        </h1>
-        <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
-          Enter required details in steps 1 and 2 to get an estimated advertised
-          price right away. Step 3 adds optional original MSRP, VIN, or ZIP for
-          tighter model context.
-        </p>
+      <div className="max-w-2xl">
+        <KineticHeadline
+          registrationTag="SPEC 02 · FULL 3-STEP ESTIMATOR"
+          lines={["Estimate a used car"]}
+          waitForPreloader
+          className="font-display text-3xl font-black tracking-[-0.035em] text-ink sm:text-5xl"
+        />
+        <KineticSubheading delay={0.18} waitForPreloader>
+          <p className="prose-measure mt-3 text-base leading-relaxed text-ink-muted">
+            Enter required details in steps 1 and 2 to get an estimated advertised
+            price right away. Step 3 adds optional original MSRP, VIN, or ZIP for
+            tighter model context.
+          </p>
+        </KineticSubheading>
       </div>
+      <BlueprintRule thickness="strong" mountImmediate className="mt-5" />
 
       <div className="mt-8 grid grid-cols-1 items-start gap-10 lg:mt-10 lg:grid-cols-12">
         {/* Form column */}
-        <div className="lg:col-span-7">
+        <RevealUp mountImmediate delay={0.22} className="lg:col-span-7">
+          <CarStage3D
+            vehicle={currentVehicle}
+            result={result}
+            loading={loading}
+            preferExplicitBodyType
+            compact
+            className="mb-5 rounded-[2px] border border-frame bg-surface p-3 sm:p-4"
+          />
           <div
             role="tablist"
             aria-label="Estimator steps"
@@ -469,7 +499,7 @@ export function MultiStepEstimator() {
               </div>
             </div>
           </form>
-        </div>
+        </RevealUp>
 
         {/* Desktop side-by-side sticky sticker */}
         <div className="lg:col-span-5 lg:sticky lg:top-24">
@@ -566,6 +596,7 @@ export function MultiStepEstimator() {
                 result={result}
                 loading={loading}
                 error={apiError}
+                disableTilt
               />
             </m.div>
           </div>
