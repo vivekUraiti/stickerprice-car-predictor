@@ -25,7 +25,7 @@ class VehicleInput(BaseModel):
 
     make: str = Field(..., min_length=1, max_length=60, description="Vehicle manufacturer")
     model: str = Field(..., min_length=1, max_length=80, description="Vehicle model name")
-    year: int = Field(..., ge=1990, le=2027, description="Model year (1990–2027)")
+    year: int = Field(..., ge=2000, le=2025, description="Model year (2000–2025)")
     mileage_miles: int = Field(
         ..., ge=1, le=400_000, description="Odometer mileage in miles (1–400,000)"
     )

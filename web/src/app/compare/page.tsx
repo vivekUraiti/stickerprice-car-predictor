@@ -16,6 +16,7 @@ import {
   formatMoney,
   formatSignedMoney,
 } from "@/lib/format";
+import { US_MODEL_YEARS } from "@/lib/schemas";
 import type {
   OptionsData,
   PredictRequest,
@@ -839,20 +840,14 @@ export default function ComparePage() {
                         />
                         <div className="grid grid-cols-2 gap-3">
                           <div className="space-y-1.5">
-                            <label
-                              htmlFor={`${slot.id}-year`}
-                              className="sticker-label block"
-                            >
-                              Year
-                            </label>
-                            <input
+                            <DependentCombobox
                               id={`${slot.id}-year`}
-                              type="number"
-                              inputMode="numeric"
-                              min={1990}
-                              max={2027}
-                              value={slot.vehicle.year}
-                              onChange={(e) =>
+                              label="Year (2000–2025)"
+                              value={String(slot.vehicle.year)}
+                              options={US_MODEL_YEARS}
+                              placeholder="Select year"
+                              allowCustom={false}
+                              onChange={(y) =>
                                 setUsSlots((prev) =>
                                   prev.map((s) =>
                                     s.id === slot.id
@@ -860,14 +855,13 @@ export default function ComparePage() {
                                           ...s,
                                           vehicle: {
                                             ...s.vehicle,
-                                            year: Number(e.target.value),
+                                            year: Number(y),
                                           },
                                         }
                                       : s
                                   )
                                 )
                               }
-                              className="font-mono-spec h-11 w-full rounded-[2px] border border-hairline bg-surface px-2.5 text-base font-medium text-ink sm:text-sm"
                             />
                           </div>
                           <div className="space-y-1.5">

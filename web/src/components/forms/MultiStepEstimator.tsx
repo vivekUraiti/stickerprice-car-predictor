@@ -11,6 +11,7 @@ import { fetchOptions, postPredict } from "@/lib/api";
 import { formatUsd } from "@/lib/format";
 import {
   estimateFormSchema,
+  US_MODEL_YEARS,
   type EstimateFormParsed,
   type EstimateFormValues,
 } from "@/lib/schemas";
@@ -279,21 +280,21 @@ export function MultiStepEstimator() {
                     }}
                   />
                   <div className="space-y-1.5">
-                    <label htmlFor="est-year" className="sticker-label block">
-                      Model Year * (1990–2027)
-                    </label>
-                    <input
+                    <DependentCombobox
                       id="est-year"
-                      type="number"
-                      inputMode="numeric"
-                      {...form.register("year")}
-                      className="font-mono-spec h-11 w-full rounded-[2px] border border-hairline bg-surface px-3 text-base font-medium text-ink hover:border-frame sm:text-sm"
+                      label="Model Year * (2000–2025)"
+                      value={watched.year ? String(watched.year) : ""}
+                      options={US_MODEL_YEARS}
+                      placeholder="Select year (2000–2025)"
+                      allowCustom={false}
+                      error={form.formState.errors.year?.message}
+                      onChange={(year) =>
+                        form.setValue("year", Number(year), { shouldValidate: true })
+                      }
                     />
-                    {form.formState.errors.year && (
-                      <p role="alert" className="text-xs font-medium text-danger">
-                        {form.formState.errors.year.message}
-                      </p>
-                    )}
+                    <p className="text-xs text-ink-muted">
+                      Filtered to 2000–2025 to match the preprocessed Cars.com dataset.
+                    </p>
                   </div>
                   <DependentCombobox
                     id="est-trim"

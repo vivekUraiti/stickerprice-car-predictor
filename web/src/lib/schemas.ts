@@ -3,14 +3,21 @@ import { z } from "zod";
 export const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 export const ZIP_PATTERN = /^\d{5}$/;
 
+export const US_MIN_YEAR = 2000;
+export const US_MAX_YEAR = 2025;
+export const US_MODEL_YEARS = Array.from(
+  { length: US_MAX_YEAR - US_MIN_YEAR + 1 },
+  (_, i) => String(US_MAX_YEAR - i)
+);
+
 export const estimateFormSchema = z.object({
   make: z.string().trim().min(1, "Select or enter a make."),
   model: z.string().trim().min(1, "Select or enter a model."),
   year: z.coerce
     .number({ invalid_type_error: "Enter a valid year." })
     .int("Year must be a whole number.")
-    .min(1990, "Year must be 1990 or later.")
-    .max(2027, "Year cannot be after 2027."),
+    .min(US_MIN_YEAR, "Model year must be between 2000 and 2025.")
+    .max(US_MAX_YEAR, "Model year must be between 2000 and 2025."),
   mileage_miles: z.coerce
     .number({ invalid_type_error: "Enter mileage in miles." })
     .int("Mileage must be a whole number.")

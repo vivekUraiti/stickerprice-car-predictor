@@ -29,6 +29,7 @@ import {
   formatNumber,
   formatSignedMoney,
 } from "@/lib/format";
+import { US_MAX_YEAR, US_MIN_YEAR } from "@/lib/schemas";
 import { parseRuShareParams, parseShareParams } from "@/lib/share";
 import type {
   OptionsData,
@@ -430,7 +431,7 @@ export function WhatIfClient() {
           <div className="border-t border-hairline pt-3 md:col-span-6">
             <div className="flex items-center justify-between">
               <label htmlFor="wi-year-slider" className="sticker-label">
-                Production year
+                {isRussia ? "Production year" : "Model year (2000–2025)"}
               </label>
               <span className="font-mono-spec text-sm font-semibold text-ink">
                 {isRussia ? ruVehicle.year : usVehicle.year}
@@ -453,10 +454,10 @@ export function WhatIfClient() {
               <input
                 id="wi-year-slider"
                 type="range"
-                min={1995}
-                max={2026}
+                min={US_MIN_YEAR}
+                max={US_MAX_YEAR}
                 step={1}
-                value={Math.min(2026, Math.max(1995, usVehicle.year))}
+                value={Math.min(US_MAX_YEAR, Math.max(US_MIN_YEAR, usVehicle.year))}
                 onChange={(e) =>
                   setUsVehicle((prev) => ({ ...prev, year: Number(e.target.value) }))
                 }

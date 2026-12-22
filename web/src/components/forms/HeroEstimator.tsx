@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { fetchOptions, postPredict } from "@/lib/api";
 import { formatUsd } from "@/lib/format";
+import { US_MAX_YEAR, US_MIN_YEAR, US_MODEL_YEARS } from "@/lib/schemas";
 import { buildShareUrl } from "@/lib/share";
 import type { OptionsData, PredictRequest, PredictResponse } from "@/lib/types";
 import { DependentCombobox } from "@/components/forms/DependentCombobox";
@@ -96,8 +97,8 @@ export function HeroEstimator() {
       setError("Enter both make and model.");
       return;
     }
-    if (vehicle.year < 1990 || vehicle.year > 2027) {
-      setError("Model year must be between 1990 and 2027.");
+    if (vehicle.year < US_MIN_YEAR || vehicle.year > US_MAX_YEAR) {
+      setError("Model year must be between 2000 and 2025.");
       return;
     }
     if (vehicle.mileage_miles < 1 || vehicle.mileage_miles > 400_000) {
@@ -215,24 +216,19 @@ export function HeroEstimator() {
                 }
               />
               <div className="space-y-1.5">
-                <label htmlFor="hero-year" className="sticker-label block">
-                  Year
-                </label>
-                <input
+                <DependentCombobox
                   id="hero-year"
-                  type="number"
-                  inputMode="numeric"
-                  min={1990}
-                  max={2027}
-                  required
-                  value={vehicle.year || ""}
-                  onChange={(e) =>
+                  label="Model Year (2000–2025)"
+                  value={vehicle.year ? String(vehicle.year) : ""}
+                  options={US_MODEL_YEARS}
+                  placeholder="Select year (2000–2025)"
+                  allowCustom={false}
+                  onChange={(year) =>
                     setVehicle((prev) => ({
                       ...prev,
-                      year: Number(e.target.value),
+                      year: Number(year),
                     }))
                   }
-                  className="font-mono-spec h-11 w-full rounded-[2px] border border-hairline bg-surface px-3 text-base font-medium text-ink hover:border-frame sm:text-sm"
                 />
               </div>
               <div className="space-y-1.5">
@@ -257,6 +253,11 @@ export function HeroEstimator() {
                 />
               </div>
             </div>
+
+            <p className="mt-3 rounded-[2px] border border-hairline bg-subtle/70 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+              <strong className="font-semibold text-ink">Model year filter: 2000–2025.</strong>{" "}
+              Selections are limited to this range to match the preprocessed Cars.com training data and keep price estimates reliable.
+            </p>
 
             {trims.length > 0 && (
               <div className="mt-4 sm:max-w-xs">

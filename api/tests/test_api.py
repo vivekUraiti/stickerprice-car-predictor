@@ -80,6 +80,8 @@ def test_unknown_make_model_gracefully_predicts(client: TestClient) -> None:
     [
         {"make": "Toyota", "year": 2021, "mileage_miles": 45000},
         {"make": "Toyota", "model": "Camry", "year": 1885, "mileage_miles": 45000},
+        {"make": "Toyota", "model": "Camry", "year": 1999, "mileage_miles": 45000},
+        {"make": "Toyota", "model": "Camry", "year": 2026, "mileage_miles": 45000},
         {"make": "Toyota", "model": "Camry", "year": 2035, "mileage_miles": 45000},
         {"make": "Toyota", "model": "Camry", "year": 2021, "mileage_miles": 0},
         {"make": "Toyota", "model": "Camry", "year": 2021, "mileage_miles": -50},

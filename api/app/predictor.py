@@ -124,8 +124,8 @@ def predict_curve(req: CurveRequest, store: ArtifactStore) -> CurveResponse:
         rows = [{**base_row, "mileage_miles": x} for x in x_values]
         base_value = req.mileage_miles
     else:
-        min_y = max(1990, min(req.year - 8, 2014))
-        max_y = min(2026, max(req.year + 4, 2026))
+        min_y = max(2000, min(req.year - 8, 2014))
+        max_y = min(2025, max(req.year + 4, 2025))
         x_values = sorted(set(list(range(min_y, max_y + 1)) + [req.year]))
         rows = [{**base_row, "year": y} for y in x_values]
         base_value = req.year
